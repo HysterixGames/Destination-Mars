@@ -8,7 +8,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon.png">
     <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="favicon.ico?v=2">
 
-    <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.js"></script>
+    <style>html,body{background:#000}#studio-splash{position:fixed;inset:0;z-index:20000;background:#000;display:grid;place-items:center}#studio-logo{width:min(420px,70vw,65dvh);height:auto;opacity:0;image-rendering:pixelated}#studio-splash[hidden]{display:none}</style>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.js" defer></script>
     <script src="src/i18n.js" defer></script>
     <script src="src/resource-ui.js" defer></script>
     <script src="src/networks.js" defer></script>
@@ -32,13 +33,15 @@
     <script src="src/ice.js" defer></script>
     <script src="src/title-screen.js" defer></script>
     <script src="src/landing.js" defer></script>
+    <script src="src/dev-tools.js" defer></script>
     <script src="src/dev-mode.js" defer></script>
     <script src="src/game.js" defer></script>
 
     <link rel="stylesheet" href="styles/game.css">
 </head>
 <body>
-    <main id="title-screen" aria-labelledby="title-heading">
+    <section id="studio-splash" data-i18n-aria="studioIntro"><img id="studio-logo" src="assets/ui/hysterix-games.png" alt="Hysterix Games" fetchpriority="high"><button id="studio-skip" type="button" data-i18n="studioSkip"></button></section>
+    <main id="title-screen" aria-labelledby="title-heading" hidden>
         <div class="title-content">
             <img class="title-logo" src="assets/ui/game-logo.png" alt="" width="128" height="128">
             <h1 id="title-heading" data-i18n="gameTitle"></h1>
@@ -87,16 +90,16 @@
             <div class="resource-card">
                 <span class="hud-icon hud-icon--bag" aria-hidden="true"></span>
                 <div>
+                    <div id="energy-bar" class="resource-bar" role="progressbar" data-i18n-aria="bagMaterials" aria-valuemin="0" aria-valuemax="50" aria-valuenow="0"><span class="resource-fill"></span></div>
                     <div class="resource-heading"><span data-i18n="bagMaterials">MATERIALS</span><strong id="energy"></strong></div>
-                    <div id="energy-bar" class="resource-bar" role="progressbar" data-i18n-aria="bagMaterials" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><span class="resource-fill"></span></div>
                     <small id="energy-rates"></small>
                 </div>
             </div>
             <div class="resource-card">
                 <span class="hud-icon hud-icon--oxygen" aria-hidden="true"><span>O₂</span></span>
                 <div>
-                    <div class="resource-heading"><span data-i18n="suitOxygen">SUIT OXYGEN</span><strong id="oxygen"></strong></div>
                     <div id="oxygen-bar" class="resource-bar" role="progressbar" data-i18n-aria="oxygenReserve" aria-label="Réserve d’oxygène" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="resource-fill"></span></div>
+                    <div class="resource-heading"><span data-i18n="suitOxygen">SUIT OXYGEN</span><strong id="oxygen"></strong></div>
                     <small id="oxygen-rates"></small>
                 </div>
             </div>
@@ -111,8 +114,8 @@
                     </svg>
                 </span>
                 <div>
-                    <div class="resource-heading"><span data-i18n="food">NOURRITURE</span><strong id="food">—</strong></div>
                     <div id="food-bar" class="resource-bar" role="progressbar" data-i18n-aria="food" aria-valuemin="0" aria-valuemax="40" aria-valuenow="24"><span class="resource-fill"></span></div>
+                    <div class="resource-heading"><span data-i18n="food">NOURRITURE</span><strong id="food">—</strong></div>
                     <small id="food-rates"></small>
                 </div>
             </div>
@@ -125,8 +128,8 @@
                     </svg>
                 </span>
                 <div>
-                    <div class="resource-heading"><span data-i18n="water">WATER</span><strong id="water">—</strong></div>
                     <div id="water-bar" class="resource-bar" role="progressbar" data-i18n-aria="water" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span class="resource-fill"></span></div>
+                    <div class="resource-heading"><span data-i18n="water">WATER</span><strong id="water">—</strong></div>
                     <small id="water-rates"></small>
                 </div>
             </div>
@@ -134,7 +137,7 @@
         <p id="mission-clock"></p>
         <p id="power-priority"></p>
         <p id="network-power-hud" hidden></p>
-        <p id="dev-mode-badge" data-i18n="devModeBadge" hidden></p>
+        <button id="dev-mode-badge" type="button" data-i18n="devModeBadge" hidden></button>
         <p id="resource-warning" role="status" hidden></p>
     </aside>
     <button id="build-button" type="button" data-i18n-aria="build" aria-label="Ouvrir le menu de construction" data-i18n-title="build" title="Build" disabled>
@@ -203,6 +206,7 @@
     <dialog id="inventory-menu" class="game-menu" aria-labelledby="inventory-title">
         <p class="mission-label" data-i18n="gameTitle">Destination Mars</p>
         <h1 id="inventory-title" class="menu-title" data-i18n="inventory">Inventory</h1>
+        <progress id="inventory-load" max="50" value="0" data-i18n-aria="bagMaterials"></progress>
         <p id="inventory-capacity"></p>
         <p id="inventory-empty" class="controls-help" data-i18n="inventoryEmpty">Your inventory is empty. Collected resources will appear here.</p>
         <ul id="inventory-slots" data-i18n-aria="inventory" aria-label="Inventory"></ul>
@@ -226,6 +230,7 @@
         <div class="menu-actions"><button id="connect-touching" type="button" hidden></button></div>
         <div class="menu-actions"><button id="sleep-in-base" type="button" data-i18n="sleepInBase" hidden>Enter base · Sleep until dawn</button></div>
         </div>
+        <progress id="equipment-growth" max="100" value="0" data-i18n-aria="building.greenhouse" hidden></progress>
         <p id="equipment-status" role="status"></p>
         <div id="equipment-output" class="stock-grid" hidden></div>
         <p id="equipment-warning" data-i18n="generatorLimited" hidden></p>
@@ -239,6 +244,7 @@
         <button id="dismiss-logistics-notice" type="button" data-i18n="dismissNotice" hidden></button>
         <div id="equipment-transfers"></div>
         <p id="transfer-message" role="status"></p>
+        <section id="night-forecast" hidden><h3 data-i18n="forecast.title"></h3><p id="forecast-text"></p><small data-i18n="forecast.help"></small></section>
         <details id="sleep-help" class="equipment-help" hidden><summary data-i18n="ui.sleepHelp"></summary><p class="controls-help" data-i18n="sleepHelp"></p></details>
         <label class="language-setting" for="power-priority-select">
             <span data-i18n="powerPriority">Colony power priority</span>
@@ -258,5 +264,8 @@
         </section>
         <div class="menu-actions"><button id="close-equipment" type="button" data-i18n="closeEquipment">Close · E / Esc</button></div>
     </section>
+<dialog id="dev-menu" class="game-menu" aria-labelledby="dev-title"><h2 id="dev-title" data-i18n="dev.title"></h2><p class="controls-help" data-i18n="dev.help"></p><div id="dev-controls"></div><p id="dev-feedback" role="status"></p><div class="menu-actions"><button id="dev-close" type="button" data-i18n="dev.close"></button></div></dialog>
+<dialog id="morning-report" class="game-menu" aria-labelledby="morning-title"><h2 id="morning-title" data-i18n="forecast.morning"></h2><p id="morning-warning"></p><p id="morning-damage"></p><div class="menu-actions"><button id="morning-close" type="button" data-i18n="forecast.continue"></button></div></dialog>
+<aside id="oxygen-emergency" hidden aria-labelledby="oxygen-emergency-title"><h2 id="oxygen-emergency-title" role="alert" data-i18n="oxygenEmergencyTitle"></h2><p id="oxygen-emergency-countdown" aria-hidden="true"></p><p data-i18n="oxygenEmergencyHelp"></p></aside>
 </body>
 </html>

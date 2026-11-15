@@ -69,3 +69,42 @@ The three previously archived meteorite images are now runtime assets at
 `terrain/meteorite-01.png`, `terrain/meteorite-02.png`, `terrain/meteorite-03.png`.
 They render meteor-shower effects; the original Drive archive was already extracted
 and removed during the earlier asset import. No new ZIP was present for this feature.
+
+## Animated hazard effects
+
+`effects/hazard-vfx-sheet.png` is a generated transparent 4-column × 2-row atlas.
+Top row: four coarse pixel-art solar-energy gust poses. Bottom row: four volcanic
+lava/smoke eruption poses. Cell boundaries are calculated from the actual image
+dimensions using rounded coordinates. Frames play forward/back at 8–9 fps with
+nearest-neighbor sampling. The volcanic column is anchored to the crater in world
+space; the storm overlays the game area without covering HUD/menus. No damage
+logic or save identifiers are changed. The rejected smoother generation remains
+outside the project in the image-generation output directory.
+
+`terrain/regolith-deposit.png` is an ImageGen-created transparent pixel-art mound
+of rusty Martian dust and pebbles with a small survey marker. It replaces the
+procedural rectangles in `CollectionSystem.draw`, renders at one tile (32×32)
+with nearest-neighbor sampling and follows the existing ground-depth sorting.
+Harvest depletion and periodic regrowth reuse the same visibility/state logic.
+Browser verification confirmed loading, tile size, depletion hiding and regrowth.
+
+`terrain/ice-deposits-sheet.png` is the active ImageGen pixel-art ice atlas:
+3 columns (variants) × 3 rows (small/medium/large). Runtime frames are
+`ice-{size}-{variant}`. Each cell is trimmed around its opaque artwork at load
+and displayed with its original aspect ratio, anchored to the deposit's ground
+edge. The three replaced ICE imports are preserved in `source/terrain/`.
+Regolith uses the same runtime trimming to avoid transparent padding collisions.
+
+`assets/hysterix-games.png` moved to `assets/ui/hysterix-games.png`.
+The unchanged studio logo opens each page load on black, with a 352-ms scale
+pulse inside a short fade-in/hold/fade-out sequence, then reveals the title.
+Enter, Escape, Space or the skip button bypass it. Reduced-motion mode omits
+scaling and fades. Returning to the title during play does not repeat the splash.
+Browser checks verified natural completion, skipping and absence of JS errors.
+
+`terrain/volcano-v2.png` replaces the original low-resolution volcano sprite with
+ImageGen pixel art referenced directly from the original. It retains the broad
+truncated cone, rusty palette, dark crater and transparent background, adding
+rock strata and fissures. The original is preserved at
+`source/terrain/volcano-original.png`. Texture key `volcano`, saved footprints and
+IDs remain unchanged. The ground profile and eruption anchor follow the new art.

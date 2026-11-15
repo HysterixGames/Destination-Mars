@@ -22,3 +22,5 @@
 - Preserve version-2 saves and the version-1 migration/backup in `src/logistics-save.js` and `src/save-game.js`. Base is the round module, storage the hangar; legacy types are swapped only during migration.
 
 - Excavators use fixed-step logic in `src/excavators.js` and rendering/UI in `src/excavator-view.js`. Batteries and cargo are canonical simulation state; charging must debit the actual storage power grid, and harvesting must never duplicate node yields.
+
+- Resource UI prioritizes gauges before labels and numeric details. Use real capacities or measurable progress; keep numbers secondary and retain accessible labels. Do not invent gauge maxima for unbounded rates.

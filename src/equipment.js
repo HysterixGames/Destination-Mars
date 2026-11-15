@@ -97,12 +97,23 @@ class EquipmentSystem {
                 scene.input.keyboard.resetKeys();
                 scene.input.keyboard.enabled = !scene.gameOver;
             }
+            if(result?.survived&&result.morning){
+                const m=result.morning;
+                I18n.setText(document.getElementById('morning-warning'),m.missed?'forecast.missed':m.falseAlarm?'forecast.falseAlarm':m.occurred?'forecast.occurred':'forecast.calm');
+                I18n.setText(document.getElementById('morning-damage'),'forecast.damage',{panels:I18n.number(m.panelDamage),robots:I18n.number(m.robotDamage),destroyed:I18n.number(m.destroyed)});
+                scene.pauseMenu.pauseWorld();this.morningDialog.showModal();document.getElementById('morning-close').focus();
+            }
             if (result && !result.survived) scene.endMission();
             else if (result?.interrupted) {
                 this.open(scene.state.buildings.find(b => b.id === baseId));
                 I18n.setText(document.getElementById('transfer-message'), 'sleepInterrupted');
             }
         };
+        this.morningDialog=document.getElementById('morning-report');
+        this.onMorningClose=()=>{this.morningDialog.close();scene.pauseMenu.resumeWorld();};
+        this.onMorningCancel=e=>{e.preventDefault();this.onMorningClose();};
+        document.getElementById('morning-close').addEventListener('click',this.onMorningClose);
+        this.morningDialog.addEventListener('cancel',this.onMorningCancel);
         this.onLanguage = () => this.refresh();
         window.addEventListener('keydown', this.onKey);
         window.addEventListener('languagechange', this.onLanguage);
@@ -112,6 +123,9 @@ class EquipmentSystem {
         document.getElementById('close-equipment').addEventListener('click', this.onClose);
         this.refresh();
         scene.events.once('shutdown', () => {
+            this.morningDialog.close();
+            document.getElementById('morning-close').removeEventListener('click',this.onMorningClose);
+            this.morningDialog.removeEventListener('cancel',this.onMorningCancel);
             this.panel.hidden = true;
             this.hint.hidden = true;
             window.removeEventListener('keydown', this.onKey);
@@ -132,12 +146,9 @@ class EquipmentSystem {
     playerPosition() { return { x: this.scene.player.x / this.scene.state.tileWidth, y: this.scene.player.y / this.scene.state.tileHeight }; }
 
     distance(building) {
-        const state = this.scene.state;
-        const definition = BUILDING_TYPES[building.type];
-        const x = this.scene.player.x / state.tileWidth;
-        const y = this.scene.player.y / state.tileHeight;
-        return Math.hypot(x - Phaser.Math.Clamp(x, building.column, building.column + definition.width),
-            y - Phaser.Math.Clamp(y, building.row, building.row + definition.height));
+        const state=this.scene.state,box=buildingGroundBounds(building,state.tileWidth,state.tileHeight);
+        return Math.hypot((this.scene.player.x-Phaser.Math.Clamp(this.scene.player.x,box.x,box.x+box.width))/state.tileWidth,
+            (this.scene.player.y-Phaser.Math.Clamp(this.scene.player.y,box.y,box.y+box.height))/state.tileHeight);
     }
 
     nearest() {
@@ -149,6 +160,7 @@ class EquipmentSystem {
     }
 
     open(building) {
+        if(building.type==='volcano'){this.scene.collection.startVolcano(building);return;}
         this.selected = building;
         this.previousFocus = document.activeElement;
         this.scene.collection?.cancel();
@@ -161,6 +173,7 @@ class EquipmentSystem {
         document.getElementById('transfer-message').textContent = '';
         this.hint.hidden = true;
         this.refresh();
+        if(BUILDING_TYPES[building.type].shelter)this.scene.persist();
         document.getElementById('close-equipment').focus({ preventScroll: true });
     }
 
@@ -179,12 +192,14 @@ class EquipmentSystem {
         for (const sprite of this.scene.buildingBodies.getChildren()) {
             const building = sprite.getData('building');
             if (building?.type === 'solar') { const health=this.scene.simulation.state.entities[building.id].health??100; if(health<100)sprite.setTint(health===0?0x665b59:0xd99a74);else sprite.clearTint(); }
-            if (building) sprite.setAlpha(BUILDING_TYPES[building.type].controllable && building.enabled === false ? 0.45 : 1);
+            if (building) {const visual=sprite.getData('visual')??sprite;visual.setAlpha(BUILDING_TYPES[building.type].controllable && building.enabled === false ? 0.45 : 1);}
         }
         if (!this.isOpen || !this.selected) return;
         const building = this.selected;
         const definition = BUILDING_TYPES[building.type];
         const snapshot = this.scene.simulation.getSnapshot();
+        const forecastPanel=document.getElementById('night-forecast');forecastPanel.hidden=!definition.shelter;
+        if(definition.shelter)I18n.setText(document.getElementById('forecast-text'),this.scene.simulation.hazards.forecast().risk?'forecast.high':'forecast.low');
         this.sleep.hidden = !definition.shelter;
         this.sleep.disabled = snapshot.clock.daylight;
         document.getElementById('sleep-help').hidden = !definition.shelter;
@@ -204,6 +219,7 @@ class EquipmentSystem {
         const powerNode = document.getElementById('equipment-power');
         powerNode.hidden = !local.power;
         if (local.power) this.displayPower(powerNode, local.power);
+        const growth=document.getElementById('equipment-growth');growth.hidden=building.type!=='greenhouse';growth.value=Math.floor(local.progress*100);
         const status = document.getElementById('equipment-status');
         I18n.setText(status, building.enabled === false ? 'ui.off' : 'ui.running');
         status.hidden = !definition.controllable;
@@ -219,6 +235,7 @@ class EquipmentSystem {
         for (const resource of ['oxygen', 'water']) if (building.type === (resource === 'oxygen' ? 'oxygenGenerator' : 'waterPump')) {
             outputs.push({ id: resource, resource, value: I18n.t('ui.rate', { value: number((local.rates[resource] ?? 0) / 1000) }), detail: I18n.t('ui.production') });
         }
+        if(building.type==='oxygenGenerator')outputs.push({id:'waterInput',resource:'water',value:I18n.t('ui.rate',{value:number((local.rates.waterUsed??0)/1000)}),detail:I18n.t('ui.consumption')});
         ResourceUI.metrics(document.getElementById('equipment-output'), outputs);
         const network = document.getElementById('equipment-network');
         network.hidden = !local.power;
@@ -238,13 +255,17 @@ class EquipmentSystem {
             }
             return entry;
         });
+        if(building.type==='battery') {
+            const battery=reserves.find(r=>r.id==='energy');
+            if(battery){battery.resource='battery';battery.detail=I18n.t('electric.percent',{percent:I18n.number(battery.cap?Math.round(battery.value/battery.cap*100):0)});}
+        }
         ResourceUI.metrics(document.getElementById('equipment-stocks'), reserves);
-        this.waterRefill.hidden = local.capacities.waterMilli === 0;
+        this.waterRefill.hidden = !this.scene.simulation.canSupplyDrinkingWater(building.id);
         this.waterRefill.disabled = !snapshot.refillingWater && (snapshot.water >= snapshot.waterCapacity || local.networkWater <= 0);
         this.actionLabel(this.waterRefill, 'water', snapshot.refillingWater ? 'ui.stopFill' : 'ui.fillWater');
         document.getElementById('logistics-notice').hidden = !this.scene.state.logisticsNotice;
         document.getElementById('dismiss-logistics-notice').hidden = !this.scene.state.logisticsNotice;
-        this.refill.hidden = !['base', 'lander'].includes(building.type);
+        this.refill.hidden = !['base', 'lander', 'oxygenGenerator'].includes(building.type);
         this.refill.disabled = !snapshot.refilling && (snapshot.oxygen >= snapshot.oxygenCapacity || local.networkOxygen <= 0);
         this.actionLabel(this.refill, 'oxygen', snapshot.refilling ? 'ui.stopFill' : 'ui.fillOxygen');
         this.renderTransfers(local);
@@ -343,10 +364,15 @@ class EquipmentSystem {
         const rate = value => I18n.t('ui.rate', { value: I18n.number(value) });
         delete node.dataset.i18n; delete node.dataset.i18nParams;
         node.classList.add('stock-grid', 'power-grid');
+        const reserve = power.capacity > 0 ? [{ id:'reserve',resource:'battery',label:I18n.t('electric.reserve'),value:power.stored,cap:power.capacity,
+            detail:I18n.t('electric.percent',{percent:I18n.number(Math.round(power.stored/power.capacity*100))}) }] : [];
+        let condition=I18n.t(power.status);
+        if(power.net < 0 && power.stored > 0)condition=I18n.t('electric.autonomy',{seconds:I18n.number(Math.floor(power.stored/-power.net))});
         ResourceUI.metrics(node, [
+            ...reserve,
             { id: 'production', resource: 'energy', label: I18n.t('ui.production'), value: rate(power.production) },
             { id: 'consumption', resource: 'energy', label: I18n.t('ui.consumption'), value: rate(power.consumption) },
-            { id: 'balance', resource: 'energy', label: I18n.t('ui.balance'), value: `${power.net > 0 ? '+' : ''}${rate(power.net)}`, detail: I18n.t(power.status) }
+            { id: 'balance', resource: 'energy', label: I18n.t('ui.balance'), value: `${power.net > 0 ? '+' : ''}${rate(power.net)}`, detail: condition }
         ]);
         node.dataset.power = power.status;
     }

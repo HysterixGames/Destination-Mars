@@ -1,6 +1,7 @@
 // Shared pixel icons and compact resource displays. No simulation state lives here.
 const ResourceUI = {
     paths: {
+        battery: '<path fill="#e9bf60" d="M11 2h10v4h5v24H6V6h5z"/><path fill="#263d46" d="M9 9h14v18H9z"/><path fill="#9bcf99" d="M11 12h10v4H11zm0 6h10v3H11zm0 5h10v2H11z"/>', 
         energy: '<path fill="#f7ca57" d="M18 2H10L5 18h8l-2 12L27 12H17z"/><path fill="#fff0a1" d="M12 4h4l-3 10H9z"/>',
         oxygen: '<path fill="#97dfdf" d="M12 2h8v4h4v22H8V6h4z"/><path fill="#e5ffff" d="M11 9h4v15h-4z"/><path fill="#315a70" d="M12 0h8v4h-8zM17 10h4v3h-4zm0 5h4v3h-4zm0 5h4v3h-4z"/>',
         water: '<path fill="#409cca" d="M14 2h4v5h3v5h3v5h3v9h-4v4H9v-4H5v-9h3v-5h3V7h3z"/><path fill="#b4efff" d="M10 17h4v8h-4z"/>',
@@ -10,7 +11,7 @@ const ResourceUI = {
         materials: '<path fill="#ca975e" d="M4 10h24v19H4z"/><path fill="#f1d094" d="M8 12h16v4H8z"/><path fill="none" stroke="#ca975e" stroke-width="4" d="M11 10V4h10v6"/>'
     },
     name(resource) {
-        return I18n.t(({energy:'ui.energy',oxygen:'ui.oxygen',water:'water',materials:'bagMaterials'})[resource] ?? `resource.${resource}`);
+        return I18n.t(({battery:'electric.battery',energy:'ui.energy',oxygen:'ui.oxygen',water:'water',materials:'bagMaterials'})[resource] ?? `resource.${resource}`);
     },
     icon(resource) {
         const node = document.createElement('span'); node.className = 'resource-symbol'; node.setAttribute('aria-hidden','true');
@@ -25,6 +26,7 @@ const ResourceUI = {
     cost(cost) {
         const node = document.createElement('span'); node.className = 'resource-cost';
         for (const [resource, amount] of Object.entries(cost)) {
+            if (!Number.isFinite(amount) || amount <= 0) continue;
             const badge = this.label(resource, I18n.number(amount));
             badge.title = `${this.name(resource)}: ${I18n.number(amount)}`;
             badge.setAttribute('aria-label',badge.title); node.append(badge);
@@ -42,11 +44,11 @@ const ResourceUI = {
                 const value = document.createElement('strong');
                 const meter = document.createElement('progress'); meter.max = 1;
                 const detail = document.createElement('small');
-                card.append(label,value,meter,detail); node.append(card);
+                card.append(meter,label,value,detail); node.append(card);
             }
         }
         entries.forEach((entry,index)=>{
-            const card=node.children[index],label=card.children[0],value=card.children[1],meter=card.children[2],detail=card.children[3];
+            const card=node.children[index],meter=card.children[0],label=card.children[1],value=card.children[2],detail=card.children[3];
             label.lastElementChild.textContent=entry.label ?? this.name(entry.resource);
             value.textContent=entry.cap === undefined ? entry.value : `${I18n.number(entry.value)} / ${I18n.number(entry.cap)}`;
             meter.hidden=entry.cap === undefined;

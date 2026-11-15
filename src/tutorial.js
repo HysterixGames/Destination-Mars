@@ -110,7 +110,8 @@ class Tutorial {
             ];
             case 'networks': return [
                 ['machines', has('solar') && has('oxygenGenerator')],
-                ['connections', !!this.networkHub()]
+                ['connections', !!this.networkHub()],
+                ['generatorWater', sim.buildings.some(b=>b.type==='oxygenGenerator'&&sim.total(sim.group(b.id,'waterPipe'),'waterMilli')>0)]
             ];
             case 'operate': return [
                 ['oxygen', !!e.oxygenProduced], ['refill', !!e.refilled], ['food', (sim.state.items.food ?? 0) > 0]
@@ -135,7 +136,7 @@ class Tutorial {
         }
     }
     readyForExercise() {
-        if (this.step.id === 'operate') return !!this.networkHub();
+        if (this.step.id === 'operate') return !!this.networkHub() && this.scene.simulation.buildings.some(b=>b.type==='oxygenGenerator'&&this.scene.simulation.total(this.scene.simulation.group(b.id,'waterPipe'),'waterMilli')>0);
         if (this.step.id === 'excavators') return this.scene.simulation.state.robots.length > 0;
         if (this.step.id === 'greenhouse') return this.connected('cable', 'greenhouse', 'solar') && this.connected('cable', 'waterPump', 'solar');
         return true;

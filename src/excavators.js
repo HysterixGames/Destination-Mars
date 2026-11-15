@@ -1,3 +1,5 @@
+const RobotDeposits=typeof module!=='undefined'&&module.exports?require('./networks.js'):{depositDistance,chooseDepositSize};
+const RobotGround = typeof module !== 'undefined' && module.exports ? require('./networks.js').buildingGroundBounds : buildingGroundBounds;
 // Autonomous excavation is fixed-step simulation, independent of Phaser and DOM.
 const EXCAVATOR_CONFIG = {
     cost: 20, maxRobots: 8, cargoCapacity: 20, batteryMilli: 60000,
@@ -21,17 +23,22 @@ class ExcavatorFleet {
         const { width, height } = this.env;
         this.blocked = new Uint8Array(width * height);
         for (const b of this.sim.buildings) {
-            const size = this.sim.capacity(b);
-            for (let y = b.row; y < b.row + size.height; y++) for (let x = b.column; x < b.column + size.width; x++) this.blocked[y * width + x] = 1;
+            const rect=RobotGround(b,1,1);
+            for(let y=Math.max(0,Math.floor(rect.y));y<Math.min(height,Math.ceil(rect.y+rect.height));y++)for(let x=Math.max(0,Math.floor(rect.x));x<Math.min(width,Math.ceil(rect.x+rect.width));x++)this.blocked[y*width+x]=1;
+        }
+        for(const node of [...this.env.nodes,...(this.env.iceNodes??[])]){
+            if(node.depleted||node.remainingMilli===0)continue;
+            for(let y=node.row;y<node.row+(node.size??1);y++)for(let x=node.column;x<node.column+(node.size??1);x++)if(x>=0&&y>=0&&x<width&&y<height)this.blocked[y*width+x]=1;
         }
         return this.blocked;
     }
     key(x, y) { return y * this.env.width + x; }
     free(x, y) { return x >= 0 && y >= 0 && x < this.env.width && y < this.env.height && !this.grid()[this.key(x, y)]; }
     perimeter(building) {
-        const size = this.sim.capacity(building), result = [];
-        for (let x = building.column; x < building.column + size.width; x++) for (const y of [building.row - 1, building.row + size.height]) if (this.free(x, y)) result.push(this.key(x, y));
-        for (let y = building.row; y < building.row + size.height; y++) for (const x of [building.column - 1, building.column + size.width]) if (this.free(x, y)) result.push(this.key(x, y));
+        const ground=RobotGround(building,1,1), result=[];
+        const left=Math.floor(ground.x),top=Math.floor(ground.y),right=Math.ceil(ground.x+ground.width),bottom=Math.ceil(ground.y+ground.height);
+        for(let x=left;x<right;x++)for(const y of [top-1,bottom])if(this.free(x,y))result.push(this.key(x,y));
+        for(let y=top;y<bottom;y++)for(const x of [left-1,right])if(this.free(x,y))result.push(this.key(x,y));
         return result;
     }
     path(start, goals) {
@@ -56,12 +63,18 @@ class ExcavatorFleet {
         return null;
     }
     cargo(robot) { return Object.values(robot.cargo).reduce((sum, n) => sum + n, 0); }
+    depositGoals(node){
+        const size=node.size??1,goals=[];
+        for(let x=node.column;x<node.column+size;x++)for(const y of [node.row-1,node.row+size])if(this.free(x,y))goals.push(this.key(x,y));
+        for(let y=node.row;y<node.row+size;y++)for(const x of [node.column-1,node.column+size])if(this.free(x,y))goals.push(this.key(x,y));
+        return goals;
+    }
     source(robot) {
         if (!robot.target) return null;
         if (robot.target.kind === 'regolith') {
             const node = this.env.nodes[robot.target.index];
             if (!node || node.depleted || node === this.env.activeDeposit) return null;
-            return { ...node, goals: [this.key(node.column, node.row)] };
+            return { ...node, goals: this.depositGoals(node) };
         }
         const b = this.sim.byId.get(robot.target.id);
         if (!b || b.type !== 'volcano' || !(this.sim.state.entities[b.id].items.sulfur > 0)) return null;
@@ -70,8 +83,8 @@ class ExcavatorFleet {
     candidates(robot) {
         if (robot.mode === 'regolith') return this.env.nodes.flatMap((node, index) => {
             const claimed = this.sim.state.robots.some(other => other !== robot && other.active && other.target?.kind === 'regolith' && other.target.index === index);
-            return node.depleted || node === this.env.activeDeposit || claimed || !this.free(node.column, node.row) ? [] :
-                [{ target: { kind: 'regolith', index }, goals: [this.key(node.column, node.row)] }];
+            return node.depleted || node === this.env.activeDeposit || claimed || !this.depositGoals(node).length ? [] :
+                [{ target: { kind: 'regolith', index }, goals: this.depositGoals(node) }];
         });
         return this.sim.buildings.filter(b => b.type === 'volcano' && this.sim.state.entities[b.id].items.sulfur > 0)
             .map(b => ({ target: { kind: 'sulfur', id: b.id }, goals: this.perimeter(b) }));
@@ -168,10 +181,11 @@ class ExcavatorFleet {
             if (robot.work < this.config.harvestSteps) continue;
             const room = this.config.cargoCapacity - this.cargo(robot);
             if (robot.target.kind === 'regolith') {
-                if (room >= this.config.regolithYield) {
-                    this.env.nodes[robot.target.index].depleted = true;
-                    robot.cargo.regolith = (robot.cargo.regolith ?? 0) + this.config.regolithYield;
-                }
+                const node=this.env.nodes[robot.target.index];
+                const remaining=node.remaining??this.config.regolithYield*(node.size??1)**2;
+                const amount=Math.min(room,this.config.regolithYield,remaining);
+                if(amount>0){node.remaining=remaining-amount;node.depleted=node.remaining===0;if(node.depleted)this.invalidate();robot.cargo.regolith=(robot.cargo.regolith??0)+amount;}
+
             } else {
                 const stock = this.sim.state.entities[robot.target.id].items;
                 const amount = Math.min(this.config.sulfurYield, stock.sulfur ?? 0, room);
@@ -204,14 +218,15 @@ class ExcavatorFleet {
             for (let y = top; y < top + this.env.zoneHeight; y++) for (let x = left; x < left + this.env.zoneWidth; x++) {
                 if (bounds && (x + 0.5 < bounds.left || x + 0.5 > bounds.right || y + 0.5 < bounds.top || y + 0.5 > bounds.bottom)) continue;
                 if (!this.free(x, y) || links.has(this.key(x, y))) continue;
-                if (this.env.iceNodes?.some(n => n.remainingMilli > 0 && Math.hypot(n.column - x, n.row - y) < 2)) continue;
+                if (this.env.iceNodes?.some(n => n.remainingMilli > 0 && RobotDeposits.depositDistance(n,x+0.5,y+0.5)<2)) continue;
                 if (this.env.player && Math.hypot(x + 0.5 - this.env.player.x, y + 0.5 - this.env.player.y) < 2) continue;
                 if (this.sim.buildings.some(b => { const size = this.sim.capacity(b); return x >= b.column - 1 && x <= b.column + size.width && y >= b.row - 1 && y <= b.row + size.height; })) continue;
-                if (field.nodes.some(other => other !== node && (other.column === x && other.row === y || !other.depleted && Math.hypot(other.column - x, other.row - y) < 3))) continue;
+                if (field.nodes.some(other => other !== node && (other.column === x && other.row === y || !other.depleted && RobotDeposits.depositDistance(other,x+0.5,y+0.5)<3))) continue;
                 candidates.push({ column: x, row: y });
             }
             if (!candidates.length) continue;
-            Object.assign(node, candidates[Math.floor(Math.random() * candidates.length)], { depleted: false }); remaining--;
+            const point=candidates[Math.floor(Math.random()*candidates.length)],size=RobotDeposits.chooseDepositSize(point,candidates);
+            Object.assign(node,point,{size,remaining:this.config.regolithYield*size*size,depleted:false});this.invalidate(); remaining--;
         }
     }
     create(homeId, position) {

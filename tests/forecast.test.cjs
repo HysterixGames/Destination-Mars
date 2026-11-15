@@ -1,0 +1,6 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');const {Simulation,SIMULATION_CONFIG}=require('../src/simulation.js');
+const config={...SIMULATION_CONFIG,oxygenUsePerStep:0,foodUseSteps:100000,hazards:{...SIMULATION_CONFIG.hazards,protectedSols:0,forecastMiss:1,forecastFalseAlarm:1}};
+const world=[{id:'b1',type:'base',column:0,row:0},{id:'b2',type:'solar',column:2,row:0}];
+function setup(start){const s=new Simulation(undefined,structuredClone(world),config);s.state.ticks=120;s.state.entities.b1.energyMilli=90000;s.state.entities.b1.oxygenMilli=100000;s.state.hazards.nextStart=start;return s;}
+test('false negative survives reopen/reload and wake-up reports actual panel damage',()=>{const s=setup(130);const f=s.hazards.forecast();assert.equal(f.risk,false);const r=new Simulation(s.serialize(),s.buildings,config);assert.deepEqual(r.hazards.forecast(),f);const result=r.skipNight('b1',{x:1,y:1});assert(result.survived);assert.equal(result.morning.missed,true);assert.equal(result.morning.panelDamage,1);});
+test('false positive and calm night are reported without inventing damage',()=>{const s=setup(1000);assert.equal(s.hazards.forecast().risk,true);const result=s.skipNight('b1',{x:1,y:1});assert.equal(result.morning.falseAlarm,true);assert.equal(result.morning.panelDamage,0);assert.equal(result.morning.destroyed,0);});

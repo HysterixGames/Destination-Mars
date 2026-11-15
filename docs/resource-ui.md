@@ -36,3 +36,25 @@ and drawn as compact 8-pixel pixel-art sockets. Existing cable/pipe tiles and
 saved network topology are preserved. Equipment no longer offers paid decorative
 cables between buildings already joined by the physical network. The grouped
 network tutorial explains direct adjacency and all three service colors.
+
+Electricity displays begin with connected grid charge (quantity, capacity,
+percentage and a battery icon/bar), followed by generation, consumption and net
+balance. Local batteries use the same icon and show their individual charge.
+While draining, estimated autonomy is stored energy divided by the current net
+load; the UI explicitly labels this an estimate at the current draw. It is not
+a prediction across daylight changes, future loads or production interruptions.
+
+Default visual priority is gauge first, then icon/label, then smaller numeric
+values. Use genuine capacities or measurable progress; do not invent a maximum
+for generation rates. This applies to the HUD, stock cards, grid charge, backpack
+load, crop growth and robot cargo/battery. Input fields in developer controls
+remain numeric editing tools. Preserve labels and accessible progress names.
+
+Suit oxygen at 20 active seconds remaining triggers a prominent, pointer-transparent
+red overlay with remaining autonomy and refill instructions. It pulses slowly;
+reduced-motion users get a static warning. Pausing or replenishing oxygen hides it.
+Zero oxygen hides the overlay so it does not compete with mission failure.
+`oxygen-emergency` window events carry `{active, seconds}` on state transitions
+only, as a future audio integration hook; no sound is currently played. The
+threshold is `SIMULATION_CONFIG.oxygenEmergencySeconds`. The countdown is not a
+repeated live-region announcement; the heading provides the accessible alert.

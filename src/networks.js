@@ -15,7 +15,7 @@ const LOGISTICS = {
     recovery: { energyMilli: 0, oxygenMilli: 0, materials: 0, food: 0, width: 1, height: 1 }
 };
 
-const WATER_CAPACITIES = { player: 20000, lander: 100000, base: 100000, storage: 200000, waterPump: 20000, waterTank: 200000 };
+const WATER_CAPACITIES = { oxygenGenerator: 20000, player: 20000, lander: 100000, base: 100000, storage: 200000, waterPump: 20000, waterTank: 200000 };
 for (const [type, cap] of Object.entries(LOGISTICS)) cap.waterMilli = WATER_CAPACITIES[type] ?? 0;
 
 function resourceCapacity(building) {
@@ -62,3 +62,30 @@ function emptyContainer() { return { energyMilli: 0, oxygenMilli: 0, waterMilli:
 function materialCount(items) { return Object.entries(items).reduce((sum, [key, value]) => sum + (key === 'food' ? 0 : value), 0); }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { LOGISTICS, resourceCapacity, buildNetworks, emptyContainer, materialCount };
+
+// Ground-level solids in world pixels, measured against the rendered artwork.
+// Foundation dimensions stay unchanged for save/network compatibility.
+const BUILDING_GROUND = {
+ storage:{scale:2,x:0.17,y:0.42,width:0.66,height:0.51},
+ greenhouse:{scale:2,x:0.08,y:0.36,width:0.84,height:0.57},
+ base:{scale:2,x:0.18,y:0.46,width:0.70,height:0.47},
+ volcano:{scale:3,x:0.15,y:0.50,width:0.70,height:0.34},
+ lander:{x:0.12,y:0.30,width:0.76,height:0.65},
+ solar:{x:0.03,y:0.55,width:0.91,height:0.40},
+ oxygenGenerator:{x:0.19,y:0.48,width:0.73,height:0.49},
+ battery:{x:0.16,y:0.57,width:0.47,height:0.39},
+ oxygenTank:{x:0.12,y:0.56,width:0.69,height:0.28},
+ waterPump:{x:0.25,y:0.40,width:0.69,height:0.38},
+ waterTank:{x:0.20,y:0.50,width:0.60,height:0.40}
+};
+function buildingGroundBounds(building,tileWidth=32,tileHeight=32){
+ const size=resourceCapacity(building),p=BUILDING_GROUND[building.type]??{x:0,y:0,width:1,height:1},scale=p.scale??1;
+ const w=size.width*tileWidth,h=size.height*tileHeight;
+ return {x:building.column*tileWidth-w*(scale-1)/2+p.x*w*scale,y:building.row*tileHeight-h*(scale-1)+p.y*h*scale,width:w*scale*p.width,height:h*scale*p.height};
+}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{BUILDING_GROUND,buildingGroundBounds});
+
+function depositSize(node){return node.size??1;}
+function depositDistance(node,x,y){const s=depositSize(node);return Math.hypot(x-Math.max(node.column,Math.min(x,node.column+s)),y-Math.max(node.row,Math.min(y,node.row+s)));}
+function chooseDepositSize(point,candidates){const cells=new Set(candidates.map(p=>`${p.column},${p.row}`));cells.add(`${point.column},${point.row}`);let size=1+Math.floor(Math.random()*3);while(size>1){let fits=true;for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!cells.has(`${point.column+x},${point.row+y}`))fits=false;if(fits)break;size--;}return size;}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{depositSize,depositDistance,chooseDepositSize});

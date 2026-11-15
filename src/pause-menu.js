@@ -6,6 +6,7 @@ class PauseMenu {
         this.previousFocus = null;
         this.hudElement = document.getElementById('resource-hud');
         this.onKeyDown = event => {
+            if (scene.devMode?.dialog.open || document.getElementById('morning-report').open) return;
             if (scene.landing?.active) return;
             if (scene.tutorial?.dialog.open) return;
             if (scene.sleeping) return;

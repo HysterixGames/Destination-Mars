@@ -44,3 +44,40 @@ NASA describes solar activity at Mars here:
 https://www.nasa.gov/solar-system/planets/mars/nasa-scientists-gear-up-for-solar-storms-at-mars/
 NASA also explains the limited mechanical force of Martian wind:
 https://www.nasa.gov/solar-system/the-fact-and-fiction-of-martian-dust-storms/
+
+## Uncertain overnight outlook and wake-up report
+
+The base displays the upcoming/current night's qualitative outlook before sleep.
+The model misses 20% of expected hazards and raises a false alarm on 20% of quiet
+nights, configured independently in HAZARD_CONFIG. These are fictional classifier
+error rates, not calibrated real-world weather probabilities. A saved world seed
+and cached night interval keep the forecast stable across reopening and reload;
+viewing it never changes event scheduling. Older saves acquire the new optional
+fields safely. Imminent warnings are unchanged and sleep still simulates damage.
+
+Sleep snapshots panel and robot condition, then returns a wake-up damage summary.
+A modal report distinguishes missed hazards, false alarms and correctly forecast
+nights, counting damaged panels, damaged surviving robots and newly destroyed
+robots separately. It also reports an event when protective measures prevent all
+damage. Gameplay stays paused until the player dismisses the report. The grouped
+excavator tutorial explains the optional forecast without adding a waiting step.
+
+Focused checks: `node --test tests/forecast.test.cjs` covers persisted false
+negatives, actual overnight damage and a false-positive quiet night.
+
+The storm and eruption now use `assets/effects/hazard-vfx-sheet.png`, a transparent
+coarse pixel-art atlas generated with ImageGen. Storm gusts animate and drift in
+screen space; the eruption animates lava and smoke at the selected crater and
+projects rock sprites along arcs. Their visual clock remains simulation time,
+so pausing freezes effects. Fade-in/out use simulation time too. The eruption
+alert moves away from a right-side volcano to avoid hiding the main plume.
+These visuals retain the existing fictional-science disclaimer and damage rules.
+Browser checks forced both events and confirmed loading and rendering without
+JavaScript errors.
+
+The first three mission sols are protected (`protectedSols: 3`). The first natural
+warning begins no earlier than sol 4, with the event one warning interval later.
+Existing saves still inside this window have early natural events rescheduled;
+previous damage is not reversed. Forecasts wholly inside the protected window
+remain calm. Developer-forced events explicitly carry `forced: true` and bypass
+the grace period, including after reload. The grouped tutorial explains the grace.

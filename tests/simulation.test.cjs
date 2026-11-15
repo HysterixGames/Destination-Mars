@@ -9,6 +9,7 @@ test('network power status distinguishes surplus, battery use and unmet demand',
     const world = [b('b1', 'base', 0), b('b2', 'solar', -1), b('b3', 'oxygenGenerator', 2)];
     const sim = new Simulation(undefined, world);
     sim.state.entities.b1.energyMilli = 5000;
+    sim.state.entities.b3.waterMilli = 10000;
     sim.advance(1000);
     assert.equal(sim.getNetworkPower('b1').net, 1);
     assert.equal(sim.getNetworkPower('b1').status, 'powerSurplus');
@@ -33,6 +34,7 @@ test('networks isolate diagonal cells and keep gas separate from power', () => {
 test('direct solar works without battery, stored energy remains local and generators stop when full', () => {
     const world=[b('b1','solar',0), b('b2','oxygenGenerator',1), b('b3','battery',10)];
     const sim=new Simulation(undefined,world);
+    sim.state.entities.b2.waterMilli=10000;
     sim.advance(1000);
     assert.equal(sim.state.entities.b2.oxygenMilli,2000);
     assert.equal(sim.state.entities.b3.energyMilli,0);

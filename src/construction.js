@@ -3,22 +3,17 @@ const CONSTRUCTION_RANGE_TILES = 3;
 const NETWORK_STYLE = {
     waterPipe: { outline: 0x29455f, width: 6, fill: 0x3d81bd, inner: 4, highlight: 0x96ceec },
     cable: { outline: 0x68482f, width: 4, fill: 0xc99b43, inner: 2, highlight: 0xf2d18a },
-    pipe: { outline: 0x3d555e, width: 6, fill: 0x649ca6, inner: 4, highlight: 0xb3dcda }
+    pipe: { outline: 0x652f35, width: 6, fill: 0xd65b61, inner: 4, highlight: 0xffb1a3 }
 };
 const BUILDING_TYPES = {
     waterPump: { labelKey: 'building.waterPump', texture: 'water-pump', image: 'assets/buildings/water-pump.png', width: 1, height: 1, controllable: true },
     waterTank: { labelKey: 'building.waterTank', texture: 'water-tank', width: 1, height: 1 },
     waterPipe: { labelKey: 'building.waterPipe', texture: 'water-pipe', width: 1, height: 1, connection: true },
-    lander: { labelKey: 'building.lander', texture: 'lander', image: 'assets/buildings/lander.png', width: 2, height: 2, unbuildable: true,
-        collision: { x: 0.12, y: 0.55, width: 0.76, height: 0.40 } },
-    volcano: { labelKey: 'building.volcano', texture: 'volcano', image: 'assets/terrain/volcano.png', width: 2, height: 2, visualScale: 3, unbuildable: true,
-        collision: { x: 0.15, y: 0.5, width: 0.7, height: 0.45 } },
-    storage: { labelKey: 'building.storage', texture: 'construction-buildings', frame: 0, width: 2, height: 2,
-        collision: { x: 0.08, y: 0.55, width: 0.84, height: 0.39 } },
-    greenhouse: { labelKey: 'building.greenhouse', texture: 'construction-buildings', frame: 1, width: 2, height: 2, controllable: true,
-        collision: { x: 0.05, y: 0.5, width: 0.9, height: 0.44 } },
-    base: { labelKey: 'building.base', texture: 'construction-buildings', frame: 2, width: 2, height: 2, shelter: true,
-        collision: { x: 0.12, y: 0.62, width: 0.76, height: 0.32 } },
+    lander: { labelKey: 'building.lander', texture: 'lander', image: 'assets/buildings/lander.png', width: 2, height: 2, unbuildable: true },
+    volcano: { labelKey: 'building.volcano', texture: 'volcano', image: 'assets/terrain/volcano-v2.png', width: 2, height: 2, visualScale: 3, unbuildable: true },
+    storage: { labelKey: 'building.storage', texture: 'construction-buildings', frame: 0, width: 2, height: 2, visualScale: 2 },
+    greenhouse: { labelKey: 'building.greenhouse', texture: 'construction-buildings', frame: 1, width: 2, height: 2, visualScale: 2, controllable: true },
+    base: { labelKey: 'building.base', texture: 'construction-buildings', frame: 2, width: 2, height: 2, visualScale: 2, shelter: true },
     solar: { labelKey: 'building.solar', texture: 'solar-building', image: 'assets/buildings/solar-panel.png', width: 1, height: 1, controllable: true },
     oxygenGenerator: { labelKey: 'building.oxygenGenerator', texture: 'oxygen-building', image: 'assets/buildings/oxygen-generator.png', width: 1, height: 1, controllable: true },
     battery: { labelKey: 'building.battery', texture: 'battery-building', image: 'assets/buildings/battery.png', width: 1, height: 1 },
@@ -95,6 +90,28 @@ class ConstructionSystem {
         const options = document.getElementById('building-options');
         options.replaceChildren();
         this.labelUpdates = [];
+        const categories = {
+            habitat: ['base','storage'], power: ['solar','battery'],
+            lifeSupport: ['oxygenGenerator','oxygenTank','waterPump','waterTank'],
+            food: ['greenhouse'], networks: ['cable','pipe','waterPipe']
+        };
+        const navigation=document.createElement('nav');navigation.className='construction-categories';
+        navigation.setAttribute('data-i18n-aria','buildCategories');navigation.setAttribute('aria-label',I18n.t('buildCategories'));options.append(navigation);
+        const groups=new Map(),tabs=new Map();
+        const showCategory=id=>{
+            this.category=id;
+            for(const [key,group]of groups)group.hidden=key!==id;
+            for(const [key,tab]of tabs)tab.setAttribute('aria-pressed',String(key===id));
+        };
+        for(const id of Object.keys(categories)) {
+            const tab=document.createElement('button');tab.type='button';tab.onclick=()=>showCategory(id);navigation.append(tab);tabs.set(id,tab);
+            const group=document.createElement('section');group.id=`construction-category-${id}`;
+            const title=document.createElement('h3');title.id=`construction-heading-${id}`;group.setAttribute('aria-labelledby',title.id);
+            const grid=document.createElement('div');grid.className='menu-actions';group.append(title,grid);options.append(group);groups.set(id,group);
+            this.labelUpdates.push(()=>{I18n.setText(tab,`buildCategory.${id}`);I18n.setText(title,`buildCategory.${id}`);});
+        }
+        showCategory('habitat');
+
         for (const [type, definition] of Object.entries(BUILDING_TYPES)) {
             if (definition.unbuildable) continue;
             const button = document.createElement('button');
@@ -130,7 +147,8 @@ class ConstructionSystem {
             this.labelUpdates.push(updateLabel);
             button.append(image, label);
             button.onclick = () => this.select(type);
-            options.append(button);
+            const category=Object.keys(categories).find(id=>categories[id].includes(type))??'habitat';
+            groups.get(category).lastElementChild.append(button);
         }
         for (const building of scene.state.buildings) this.renderBuilding(building);
         this.renderConnections();
@@ -276,12 +294,18 @@ class ConstructionSystem {
         const overlap = (column, row, width, height) =>
             this.column < column + width && this.column + definition.width > column &&
             this.row < row + height && this.row + definition.height > row;
-        if (scene.state.collection?.nodes.some(node => !node.depleted && overlap(node.column, node.row, 1, 1))) {
+        if (scene.state.collection?.nodes.some(node => !node.depleted && overlap(node.column, node.row, depositSize(node), depositSize(node)))) {
             return I18n.t('depositOccupied');
         }
-        if (scene.state.ice?.nodes.some(node => node.remainingMilli > 0 && overlap(node.column, node.row, 1, 1))) return I18n.t('iceOccupied');
+        if (scene.state.ice?.nodes.some(node => node.remainingMilli > 0 && overlap(node.column, node.row, depositSize(node), depositSize(node)))) return I18n.t('iceOccupied');
         if (this.type === 'waterPump' && !scene.simulation.pumpIce({ column: this.column, row: this.row })) return I18n.t('pumpNeedsIce');
         if (!definition.connection && scene.simulation.state.robots.some(robot => overlap(robot.x, robot.y, 1, 1))) return I18n.t('occupied');
+        if(!definition.connection){
+            const ground=buildingGroundBounds({type:this.type,column:this.column,row:this.row},scene.state.tileWidth,scene.state.tileHeight);
+            const intersects=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
+            if(scene.state.buildings.some(b=>intersects(ground,buildingGroundBounds(b,scene.state.tileWidth,scene.state.tileHeight))))return I18n.t('occupied');
+            if(intersects(ground,{x:scene.player.body.x,y:scene.player.body.y,width:scene.player.body.width,height:scene.player.body.height}))return I18n.t('astronautSpace');
+        }
         if (!definition.connection && scene.state.buildings.some(building => {
             const other = BUILDING_TYPES[building.type];
             return overlap(building.column, building.row, other.width, other.height);
@@ -336,7 +360,8 @@ class ConstructionSystem {
         const height = definition.height * tileHeight;
         const reason = this.validity();
         const color = reason ? 0xf07d78 : 0x98deb6;
-        this.ghost.setPosition(x, y).setDisplaySize(width, height).setTint(color);
+        const visualScale=definition.visualScale??1;
+        this.ghost.setPosition(x-width*(visualScale-1)/2,y-height*(visualScale-1)).setDisplaySize(width*visualScale,height*visualScale).setTint(color);
         this.footprint.clear().fillStyle(color, 0.15).fillRect(x, y, width, height)
             .lineStyle(1, color, 1).strokeRect(x, y, width, height);
         for (let column = 1; column < definition.width; column++) {
@@ -356,8 +381,9 @@ class ConstructionSystem {
         const scaleY = this.scene.scale.height / canvas.height;
         const topLeft = camera.getWorldPoint((panel.left - canvas.left) * scaleX, (panel.top - canvas.top) * scaleY);
         const bottomRight = camera.getWorldPoint((panel.right - canvas.left) * scaleX, (panel.bottom - canvas.top) * scaleY);
-        this.hint.classList.toggle('overlaps-preview', x < bottomRight.x && x + width > topLeft.x &&
-            y < bottomRight.y && y + height > topLeft.y);
+        const preview=this.ghost.getBounds();
+        this.hint.classList.toggle('overlaps-preview', preview.x < bottomRight.x && preview.right > topLeft.x &&
+            preview.y < bottomRight.y && preview.bottom > topLeft.y);
 
     }
 
@@ -423,17 +449,19 @@ class ConstructionSystem {
             .setOrigin(0).setDisplaySize(definition.width * this.scene.state.tileWidth,
                 definition.height * this.scene.state.tileHeight).setDepth(0.5).refreshBody();
         sprite.setData('building', building);
-        // Collision uses fractions of the displayed sprite; construction still reserves the full footprint.
-        const box = definition.collision ?? { x: 0, y: 0, width: 1, height: 1 };
-        sprite.body.setSize(sprite.displayWidth * box.width, sprite.displayHeight * box.height, false);
-        sprite.body.setOffset(sprite.displayWidth * box.x, sprite.displayHeight * box.y);
+        // Shared ground geometry follows the enlarged art, excluding roofs and transparent margins.
+        const ground=buildingGroundBounds(building,this.scene.state.tileWidth,this.scene.state.tileHeight);
+        sprite.body.setSize(ground.width,ground.height,false);
+        sprite.body.setOffset(ground.x-sprite.x,ground.y-sprite.y);
+        sprite.setDepth(worldDepth(ground.y+ground.height));
         if (definition.visualScale) {
-            // Keep the saved footprint/foot collider while enlarging the mountain above it.
+            // Enlarge the artwork above the existing foundation, preserving saved layouts.
             sprite.setVisible(false);
-            this.scene.add.image((building.column + definition.width / 2) * this.scene.state.tileWidth,
-                (building.row + definition.height) * this.scene.state.tileHeight, definition.texture)
+            const visual=this.scene.add.image((building.column + definition.width / 2) * this.scene.state.tileWidth,
+                (building.row + definition.height) * this.scene.state.tileHeight, definition.texture, definition.frame)
                 .setOrigin(0.5, 1).setDisplaySize(sprite.displayWidth * definition.visualScale,
-                    sprite.displayHeight * definition.visualScale).setDepth(0.5);
+                    sprite.displayHeight * definition.visualScale).setDepth(sprite.depth);
+            sprite.setData('visual',visual);sprite.once('destroy',()=>visual.destroy());
         }
     }
 
@@ -539,12 +567,14 @@ class ConstructionSystem {
             for (let y = b.row; y < b.row + size.height; y++) for (let x = b.column; x < b.column + size.width; x++) owners.set(`${x},${y}`, b);
         }
         const segments = [], sockets = new Map(), pairs = new Set();
-        const socket = (x, y) => {
-            x = Math.round(x); y = Math.round(y); sockets.set(`${x},${y}`, [x, y]); return [x,y];
+        let socketDepth=1;
+        const socket = (x, y, depth=socketDepth) => {
+            x = Math.round(x); y = Math.round(y); sockets.set(`${x},${y}`, [x, y, depth]); return [x,y];
         };
         const serviceShift = ({cable:-5,pipe:0,waterPipe:5})[kind];
         for (const b of buildings) {
             const size = BUILDING_TYPES[b.type], box = bounds(b);
+            const solid=buildingGroundBounds(b,tileW,tileH);socketDepth=worldDepth(solid.y+solid.height)+0.0000001;
             for (let row = b.row; row < b.row + size.height; row++) for (let column = b.column; column < b.column + size.width; column++) {
                 for (const [dx, dy] of [[0,-1],[1,0],[0,1],[-1,0]]) {
                     const nx = column + dx, ny = row + dy, neighbour = owners.get(`${nx},${ny}`);
@@ -561,7 +591,8 @@ class ConstructionSystem {
                         const a = socket(dx ? dx > 0 ? box.right : box.left : clamp(axis,box.left,box.right),
                             dy ? dy > 0 ? box.bottom : box.top : clamp(axis,box.top,box.bottom));
                         const z = socket(dx ? dx > 0 ? other.left : other.right : clamp(axis,other.left,other.right),
-                            dy ? dy > 0 ? other.top : other.bottom : clamp(axis,other.top,other.bottom));
+                            dy ? dy > 0 ? other.top : other.bottom : clamp(axis,other.top,other.bottom),
+                            worldDepth((()=>{const r=buildingGroundBounds(neighbour,tileW,tileH);return r.y+r.height;})())+0.0000001);
                         if (dx) {
                             const middle = Math.round((a[0]+z[0])/2);
                             segments.push([a[0],a[1],middle,a[1]],[middle,a[1],middle,z[1]],[middle,z[1],z[0],z[1]]);
@@ -585,10 +616,11 @@ class ConstructionSystem {
         this.drawNetworkSegments(this.portGraphics, segments, kind);
         // Small, readable terminals replace the oversized connector illustrations.
         const style = NETWORK_STYLE[kind];
-        for (const [x,y] of sockets.values()) {
-            this.portGraphics.fillStyle(style.outline).fillRect(x-4,y-4,8,8);
-            this.portGraphics.fillStyle(style.fill).fillRect(x-2,y-2,4,4);
-            this.portGraphics.fillStyle(style.highlight).fillRect(x-2,y-2,2,2);
+        for (const [x,y,depth] of sockets.values()) {
+            const terminal=this.scene.add.graphics().setDepth(depth);this.portSprites.push(terminal);
+            terminal.fillStyle(style.outline).fillRect(x-4,y-4,8,8);
+            terminal.fillStyle(style.fill).fillRect(x-2,y-2,4,4);
+            terminal.fillStyle(style.highlight).fillRect(x-2,y-2,2,2);
         }
     }
 

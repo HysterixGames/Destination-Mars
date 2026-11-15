@@ -16,7 +16,7 @@ const guide=(sim,chapter,events={})=>{
 };
 test('network chapter validates a single shared receiver, not unrelated connections',()=>{
  const world=[{id:'b1',type:'base',column:0,row:0},{id:'b2',type:'solar',column:4,row:0},{id:'b3',type:'oxygenGenerator',column:4,row:2}];
- const sim=new Simulation(undefined,world),t=guide(sim,'networks');assert.equal(t.achieved(),false);
+ const sim=new Simulation(undefined,world),t=guide(sim,'networks');sim.state.entities.b3.waterMilli=2000;assert.equal(t.achieved(),false);
  sim.setWorld(world,[{type:'cable',column:2,row:0},{type:'cable',column:3,row:0},{type:'cable',column:4,row:1}]);assert.equal(t.achieved(),false);
  sim.setWorld(world,[...sim.connections,{type:'pipe',column:2,row:1},{type:'pipe',column:3,row:1},{type:'pipe',column:4,row:1}]);assert.equal(t.achieved(),true);
 });

@@ -84,7 +84,17 @@ test('batched simulation interleaves deposit regrowth with autonomous work', () 
         return { sim, field };
     };
     const a = build(), b = build();
+    b.sim.state.hazards.forecastSeed=a.sim.state.hazards.forecastSeed;
     a.sim.advance(120000); for (let i = 0; i < 120; i++) b.sim.advance(1000);
     assert.deepEqual(a.sim.serialize(), b.sim.serialize()); assert.deepEqual(a.field, b.field);
     assert.equal(a.field.lastRespawnTick, 120);
+});
+
+test('large deposits retain unharvested material and robot cycles never duplicate yield',()=>{
+ const {sim,nodes}=setup(true,[{column:8,row:3,size:3,remaining:90,depleted:false}]);
+ sim.advance(150000);
+ const stored=sim.state.entities.b1.items.regolith??0;
+ const cargo=sim.state.robots.reduce((n,r)=>n+(r.cargo.regolith??0),0);
+ assert.equal(nodes[0].remaining+stored+cargo,90);
+ assert.equal(nodes[0].depleted,nodes[0].remaining===0);
 });

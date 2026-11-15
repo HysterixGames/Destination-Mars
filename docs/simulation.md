@@ -145,14 +145,20 @@ Build a pump orthogonally adjacent to ice and connect electricity. It consumes
 up to 1 UE/s to extract 1 UW/s after oxygen/crop allocation and before robot
 charging. Output is limited by power, remaining ice and connected water capacity;
 full tanks and exhausted deposits use no energy. Blue `waterPipe` topology is
-independent of cyan oxygen pipes and yellow cables, including direct adjacency.
+independent of red oxygen pipes and yellow cables, including direct adjacency.
 
 Water capacities (UW): pump 20, water tank 200, base 100, lander 100, storage 200,
 player flask 20. New containers start empty. E opens a compatible local building
 and fills the flask at 2 UW/s from that connected water network, while in range.
 The HUD displays the personal flask; equipment displays local and network stocks.
 Pause freezes extraction/refilling; saves preserve all containers and depleted ice.
-Water is not yet consumed by thirst, crops or oxygen production.
+Thirst consumes 0.05 UW per active second from the personal flask, including sleep.
+A full flask lasts 400 seconds. At empty, a 120-second dehydration grace period
+starts before mission failure; replenishing water clears it. Pausing freezes both.
+New astronauts have a full flask; existing saves retain their water and start with
+the full grace period. Dehydration progress is saved. Immortality prevents death.
+These are accelerated gameplay values, not human physiological measurements.
+Crops and oxygen production do not consume water yet.
 
 Targeted checks: `node --test tests/water.test.cjs tests/equipment.test.cjs
  tests/food.test.cjs tests/tutorial.test.cjs`.
@@ -160,3 +166,25 @@ Targeted checks: `node --test tests/water.test.cjs tests/equipment.test.cjs
 The material backpack holds 50 items (food retains its separate six-portion pocket).
 Older saves with 51–80 carried materials move excess into storage or the lander,
 or a recovery container if necessary. The original save is backed up before loading.
+
+## Oxygen from water electrolysis
+
+Oxygen generators now accept blue water connections and have a 20-UW local input
+buffer. They consume connected water and power only for actual oxygen output;
+empty water reserves stop production, partial supplies limit it, and full oxygen
+storage consumes neither input. Shared generators cannot debit the same water
+more than once. Existing reserves default to zero water without resetting saves.
+The flask is not used as a machine supply. Pump output becomes available to the
+generator on the next fixed step with the existing consumer ordering.
+
+`generatorWaterPerOxygenMilli` configures the game ratio (default 1000: 1 UW/UO).
+These fictional units are not kilograms or litres and the ratio is not a physical
+mass yield. Electrolysis is 2 H₂O → 2 H₂ + O₂; hydrogen handling and purification
+are omitted. NASA's ISS life-support reference explains the real process:
+https://www.nasa.gov/reference/environmental-control-and-life-support-systems-eclss/
+MOXIE used a different process, extracting oxygen from atmospheric CO₂:
+https://www.nasa.gov/space-technology-mission-directorate/tdm/mars-oxygen-in-situ-resource-utilization-experiment-moxie/
+
+The existing network chapter/checklist now requires a connected water supply
+before starting the oxygen exercise. Focused checks:
+`node --test tests/electrolysis.test.cjs`.

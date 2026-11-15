@@ -6,10 +6,23 @@ class ResourceHUD {
             this.nodes[name] = document.getElementById(name);
         }
         this.bars = { energy: document.getElementById('energy-bar'), oxygen: document.getElementById('oxygen-bar'), food: document.getElementById('food-bar'), water: document.getElementById('water-bar') };
+        this.emergency=document.getElementById('oxygen-emergency');this.emergency.hidden=true;this.emergencyActive=false;
         this.root.hidden = false;
     }
 
     update(snapshot) {
+        const active=!!snapshot.oxygenEmergency&&!snapshot.paused&&snapshot.oxygen>0;
+        this.emergency.hidden=!active;
+        if(active) {
+            const countdown=document.getElementById('oxygen-emergency-countdown');
+            const content=I18n.t('oxygenEmergencyTime',{seconds:I18n.number(snapshot.autonomy)});
+            if(countdown.textContent!==content)countdown.textContent=content;
+        }
+        if(active!==this.emergencyActive){
+            this.emergencyActive=active;
+            // Future audio can subscribe to state transitions, without per-frame alarms.
+            window.dispatchEvent(new CustomEvent('oxygen-emergency',{detail:{active,seconds:snapshot.autonomy}}));
+        }
         const number = value => I18n.number(value);
         const text = (name, value) => {
             if (this.nodes[name].textContent !== value) this.nodes[name].textContent = value;
@@ -39,11 +52,13 @@ class ResourceHUD {
         const warnings = [];
         if (snapshot.oxygen === 0) warnings.push(I18n.t('noOxygen'));
         else if (snapshot.oxygenCritical) warnings.push(I18n.t('lowOxygen'));
+        if(snapshot.water===0)warnings.push(I18n.t('noWater',{seconds:number(snapshot.dehydrationRemaining)}));
+        else if(snapshot.waterCritical)warnings.push(I18n.t('lowWater'));
         if (snapshot.food === 0) warnings.push(I18n.t('noFood', { seconds: number(snapshot.starvationRemaining) }));
         else if (snapshot.foodCritical) warnings.push(I18n.t('lowFood'));
         text('resource-warning', warnings.join(' '));
         this.nodes['resource-warning'].hidden = warnings.length === 0;
     }
 
-    destroy() { this.root.hidden = true; }
+    destroy() { this.root.hidden = true;this.emergency.hidden=true; }
 }

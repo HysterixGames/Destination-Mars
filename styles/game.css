@@ -430,3 +430,55 @@ body:has(dialog[open]) #tutorial-card { visibility: hidden; }
 #demolition-options { margin-top: 12px; }
 #placement-status > .resource-cost { margin-left: 8px; }
 #placement-status > small { display: block; margin-top: 8px; }
+#dev-menu { width: min(760px, calc(100vw - 24px)); }
+#dev-controls fieldset { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; border: 2px solid #80624e; padding: 14px; }
+#dev-controls legend { color: #f0c176; padding: 0 8px; }
+#dev-controls label { display: flex; flex-direction: column; gap: 6px; flex: 1 1 140px; min-width: 0; font-size: 12px; }
+#dev-controls input, #dev-controls select { box-sizing: border-box; min-width: 0; width: 100%; min-height: 38px; border: 2px solid #88634e; background: #211e26; color: #ffe5bc; padding: 8px; font: inherit; }
+#dev-controls input[type="checkbox"] { width: 24px; height: 24px; min-height: 24px; accent-color: #e5b168; }
+#dev-controls button { padding: 10px; font-size: 12px; min-height: 42px; }
+#dev-mode-badge { cursor: pointer; text-align: left; }
+/* Electricity: charge first, then separate input, load and balance. */
+#equipment-power.power-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#equipment-power .stock-card:has(progress:not([hidden])) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; align-items: center; border-color: #b59051; }
+#equipment-power .stock-card:has(progress:not([hidden])) progress { grid-column: 1 / -1; height: 18px; }
+#equipment-power .stock-card:has(progress:not([hidden])) small { grid-column: 1 / -1; }
+.power-grid .stock-card progress::-webkit-progress-value { background: #d7b45e; }
+.power-grid .stock-card progress::-moz-progress-bar { background: #d7b45e; }
+.power-grid[data-power="powerShortage"] { border-left: 4px solid #e88475; padding-left: 8px; }
+.power-grid[data-power="powerOnBattery"] .stock-card:last-child strong { color: #e5b86a; }
+#network-power-hud .stock-card progress { width: 76px; height: 10px; }
+#network-power-hud .stock-card:first-child small { color: inherit; }
+@media (max-width: 560px) { #network-power-hud .stock-card small { display: none; } }
+/* Resource hierarchy throughout the game: gauge, icon/label, secondary numbers. */
+.stock-card > progress { order: -1; height: 18px; margin-bottom: 4px; }
+.stock-card > strong { font-size: 13px; color: #d1c1ad; }
+.stock-label { color: #f1d7b1; }
+.resource-card .resource-bar { height: 18px; margin-bottom: 8px; }
+.resource-heading { margin-top: 4px; margin-bottom: 0; }
+.resource-heading strong { font-size: 11px; color: #354d5d; }
+#equipment-power .stock-card:has(progress:not([hidden])) progress { grid-row: 1; }
+#equipment-power .stock-card:has(progress:not([hidden])) strong { font-size: 13px; }
+#network-power-hud .stock-card:has(progress:not([hidden])) { display: grid; grid-template-columns: auto auto; }
+#network-power-hud .stock-card progress { grid-row: 1; grid-column: 1 / -1; width: 100%; min-width: 110px; height: 12px; margin: 0; }
+#network-power-hud .stock-card small { grid-column: 1 / -1; }
+#inventory-load, #equipment-growth { box-sizing: border-box; width: 100%; height: 22px; accent-color: #9bcf99; margin: 12px 0 4px; }
+#inventory-capacity { font-size: 12px; color: #c3b4a3; }
+#night-forecast { border: 2px solid #a58055; background: #211e26; padding: 12px; margin: 12px 0; }
+#night-forecast h3 { margin: 0 0 8px; font-size: 13px; color: #edac73; }
+#night-forecast p, #morning-report p { font-size: 13px; line-height: 1.6; }
+#night-forecast small { color: #c6b6a7; line-height: 1.5; }
+#oxygen-emergency { position: fixed; z-index: 6; pointer-events: none; left: 8%; right: 8%; top: calc(var(--hud-height, 0px) + (100dvh - var(--hud-height, 0px)) * 0.28); padding: 20px; text-align: center; color: #ff6960; text-shadow: 3px 3px #190c15, -1px -1px #190c15; background: #210d16b8; border: 3px solid #e75d55; box-shadow: 0 0 0 4px #210d1666; animation: oxygen-emergency-pulse 1.5s ease-in-out infinite; }
+#oxygen-emergency h2 { font-size: clamp(26px, 5vw, 68px); margin: 0 0 12px; }
+#oxygen-emergency p { font-size: clamp(13px, 1.6vw, 22px); line-height: 1.5; margin: 8px 0; }
+#oxygen-emergency-countdown { font-weight: bold; }
+@keyframes oxygen-emergency-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { #oxygen-emergency { animation: none; } }
+#building-options { display: block; }
+.construction-categories { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+#building-options .construction-categories button { flex: 1 1 auto; padding: 10px; min-height: 42px; font-size: 12px; justify-content: center; text-align: center; }
+#building-options .construction-categories button[aria-pressed="true"] { background: #d39b65; color: #211e26; border-color: #ffe5bc; }
+#building-options section h3 { font-size: 14px; color: #edac73; margin: 12px 0; }
+#hazard-banner.hazard-banner-left { right: auto; left: 12px; }
+#studio-skip { position: absolute; right: 24px; bottom: 24px; background: transparent; color: #aaa; border: 1px solid #555; padding: 10px 14px; font: inherit; font-size: 12px; cursor: pointer; }
+#studio-skip:hover, #studio-skip:focus-visible { color: #fff; border-color: #fff; }

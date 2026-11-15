@@ -1,3 +1,39 @@
+class StudioScene extends Phaser.Scene {
+    constructor(){super('StudioScene');}
+    create(){
+        this.splash=document.getElementById('studio-splash');this.logo=document.getElementById('studio-logo');this.finished=false;
+        this.onSkip=()=>this.finish();
+        this.onKey=e=>{if(['Escape','Enter','Space'].includes(e.code)){e.preventDefault();this.finish();}};
+        document.getElementById('studio-skip').addEventListener('click',this.onSkip);window.addEventListener('keydown',this.onKey);
+        this.play();
+    }
+    async play(){
+        try{await this.logo.decode();}catch{this.finish();return;}
+        if(this.finished)return;
+        const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const frames=reduced?[{opacity:1},{opacity:1}]:[
+            {opacity:0,transform:'scale(0.96)',offset:0},
+            {opacity:1,transform:'scale(1)',offset:0.25},
+            {opacity:1,transform:'scale(1)',offset:0.4},
+            {opacity:1,transform:'scale(1.055)',offset:0.48},
+            {opacity:1,transform:'scale(1)',offset:0.56},
+            {opacity:1,transform:'scale(1)',offset:0.8},
+            {opacity:0,transform:'scale(1)',offset:1}
+        ];
+        this.animation=this.logo.animate(frames,{duration:reduced?900:2200,easing:'ease-in-out',fill:'forwards'});
+        try{await this.animation.finished;if(!this.finished)this.finish();}catch{ /* Skipping cancels the logo animation. */ }
+    }
+    finish(){
+        if(this.finished)return;this.finished=true;
+        this.animation?.cancel();this.logo.style.opacity='0';
+        document.getElementById('studio-skip').removeEventListener('click',this.onSkip);window.removeEventListener('keydown',this.onKey);
+        this.scene.start('TitleScene');
+        const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fade=this.splash.animate([{opacity:1},{opacity:0}],{duration:reduced?0:550,fill:'forwards'});
+        fade.finished.then(()=>{this.splash.hidden=true;fade.cancel();});
+    }
+}
+
 class TitleScene extends Phaser.Scene {
     constructor() { super('TitleScene'); }
     init(data) { this.launchNew = data.launchNew === true; }

@@ -1,6 +1,6 @@
 # Destination Mars
 
-Current milestone: **1.0** — see [release notes](docs/releases/1.0.md).
+Current milestone: **1.1** — see [release notes](docs/releases/1.1.md).
 
 Browser game built with Phaser 4.2.1 and plain JavaScript. Titles and UI support
 English, French (Objectif Mars) and Spanish (Objetivo: Marte).
@@ -58,12 +58,15 @@ See [simulation](docs/simulation.md), [equipment](docs/equipment.md),
 
 See [excavators](docs/excavators.md) for autonomous collection and charging.
 
-## Testing shortcut
+## Developer controls
 
 During a mission (including its death screen), enter Up, Up, Down, Down, Left,
-Right, Left, Right, B, A to toggle immortal developer mode. A gold HUD badge
-indicates it is active. Resources and simulation continue normally, including
-at zero oxygen/food; disabling it with exhausted reserves ends the mission.
-Enabling it on the death screen resumes testing without refilling resources.
-The flag survives new missions within the current page but resets on page reload
-and is never stored in a saved mission. Typing in form fields is ignored.
+Right, Left, Right, B, A to unlock the developer panel. Reopen it with F2 or the
+DEV badge. First unlocking enables immortality; its checkbox can explicitly disable it.
+The DEV badge states IMMORTAL or MORTAL to show the actual protection.
+
+The panel pauses gameplay and controls simulation speed/freeze, mission clock,
+manual stepping, personal/building/robot resources and condition, hazards,
+robot creation/recall, repairs, deposit restoration and screen teleportation.
+World edits are saved; unlock, immortality, freeze and speed reset on page reload.
+See [developer tools](docs/dev-tools.md) for scope and validation.

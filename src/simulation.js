@@ -1,5 +1,5 @@
 const SimulationHazards = typeof module !== 'undefined' && module.exports ? require('./hazards.js') : { HazardSystem, HAZARD_CONFIG };
-const SimulationLogistics = typeof module !== 'undefined' && module.exports ? require('./networks.js') : { LOGISTICS, resourceCapacity, buildNetworks, emptyContainer, materialCount };
+const SimulationLogistics = typeof module !== 'undefined' && module.exports ? require('./networks.js') : { LOGISTICS, resourceCapacity, buildNetworks, emptyContainer, materialCount, buildingGroundBounds };
 const SimulationRobots = typeof module !== 'undefined' && module.exports ? require('./excavators.js') : { EXCAVATOR_CONFIG, EXCAVATOR_STATUSES, ExcavatorFleet };
 // UE / UO are fictional game units, not physical energy or oxygen measurements.
 // Resource values and costs use integer milli-units. One step is one active game second.
@@ -15,14 +15,18 @@ const SIMULATION_CONFIG = {
     initialOxygenMilli: 120000,
     oxygenUsePerStep: 250,
     solarEnergyPerStep: 3000,
+    generatorWaterPerOxygenMilli: 1000, // Fictional UW/UO ratio; not a mass or volume equivalence.
     generatorTransferPerStep: 2000, // 1 milli-UE -> 1 milli-UO.
     initialFood: 24, // Rations; fictional accelerated farming model.
     foodUseSteps: 60,
     starvationGraceSteps: 60,
+    waterUsePerStep: 50, // 0.05 fictional water units per active second.
+    dehydrationGraceSteps: 120,
     greenhouseEnergyPerStep: 1000,
     greenhouseCycleEnergy: 60000, // 60 fully powered seconds per harvest.
     greenhouseHarvest: 6,
     criticalFraction: 0.2,
+    oxygenEmergencySeconds: 20,
     initialRegolith: 40,
     demolitionRange: 3,
     salvageFraction: 2 / 3,
@@ -31,6 +35,7 @@ const SIMULATION_CONFIG = {
     waterPumpPerStep: 1000,
     initialIceMilli: 200000,
     waterRefillPerStep: 2000,
+    drinkingWaterBuildings: ['base', 'lander', 'storage'],
     defaultPowerPriority: 'oxygen',
     refillPerStep: 4000,
     habitatEnergyPerStep: 200,
@@ -58,7 +63,7 @@ class Simulation {
         this.sleepBase = null;
         this.state = saved ? Simulation.validateState(saved, buildings, config) : {
             version: 2, ticks: 0, accumulatorMs: 0, powerPriority: config.defaultPowerPriority,
-            waterMilli: 0, oxygenMilli: SimulationLogistics.LOGISTICS.player.oxygenMilli, foodUseProgress: 0, starvationSteps: 0,
+            waterMilli: SimulationLogistics.LOGISTICS.player.waterMilli, dehydrationSteps: 0, oxygenMilli: SimulationLogistics.LOGISTICS.player.oxygenMilli, foodUseProgress: 0, starvationSteps: 0,
             items: { regolith: config.initialRegolith, food: SimulationLogistics.LOGISTICS.player.food }, entities: {}, robots: [], nextRobotId: 1
         };
         this.setWorld(buildings, connections);
@@ -74,7 +79,7 @@ class Simulation {
         if (!state || state.version !== 2 || !int(state.ticks, Number.MAX_SAFE_INTEGER - config.startOffsetSteps) ||
             !Number.isFinite(state.accumulatorMs) || state.accumulatorMs < 0 || state.accumulatorMs >= config.stepMs ||
             !['oxygen', 'food'].includes(state.powerPriority) || !int(state.oxygenMilli, SimulationLogistics.LOGISTICS.player.oxygenMilli) ||
-            !int(state.waterMilli ?? 0, SimulationLogistics.LOGISTICS.player.waterMilli) || !int(state.foodUseProgress, config.foodUseSteps - 1) || !int(state.starvationSteps, config.starvationGraceSteps) ||
+            !int(state.dehydrationSteps ?? 0, config.dehydrationGraceSteps) || !int(state.waterMilli ?? 0, SimulationLogistics.LOGISTICS.player.waterMilli) || !int(state.foodUseProgress, config.foodUseSteps - 1) || !int(state.starvationSteps, config.starvationGraceSteps) ||
             !itemsValid(state.items, legacyCapacity ? { ...SimulationLogistics.LOGISTICS.player, materials: 80 } : SimulationLogistics.LOGISTICS.player) || !state.entities || Array.isArray(state.entities)) throw new Error('Invalid personal reserves');
         SimulationHazards.HazardSystem.validate(state.hazards);
         const ids = new Set(buildings.map(b => b.id));
@@ -103,7 +108,7 @@ class Simulation {
         }
         const nextRobotId = state.nextRobotId ?? 1;
         if (!int(nextRobotId) || nextRobotId < 1 || robots.some(r => Number(r.id.slice(1)) >= nextRobotId)) throw new Error('Invalid robot ID counter');
-        return JSON.parse(JSON.stringify({ ...state, waterMilli: state.waterMilli ?? 0, entities: Object.fromEntries(Object.entries(state.entities).map(([id, value]) => [id, { ...value, waterMilli: value.waterMilli ?? 0 }])), robots: robots.map(r => ({ ...r, facing: r.facing ?? 'east' })), nextRobotId }));
+        return JSON.parse(JSON.stringify({ ...state, waterMilli: state.waterMilli ?? 0, dehydrationSteps: state.dehydrationSteps ?? 0, entities: Object.fromEntries(Object.entries(state.entities).map(([id, value]) => [id, { ...value, waterMilli: value.waterMilli ?? 0 }])), robots: robots.map(r => ({ ...r, facing: r.facing ?? 'east' })), nextRobotId }));
     }
 
     setWorld(buildings, connections = this.connections ?? []) {
@@ -118,14 +123,23 @@ class Simulation {
     }
     capacity(building) { return SimulationLogistics.resourceCapacity(building); }
     materialCount(items) { return SimulationLogistics.materialCount(items); }
-    attachEnvironment(environment) { this.fleet = new SimulationRobots.ExcavatorFleet(this, environment); }
+    attachEnvironment(environment) {
+        this.fleet = new SimulationRobots.ExcavatorFleet(this, environment);
+        // Old saves may place a powerless robot inside a newly corrected wall.
+        for(const robot of this.state.robots)if(!this.fleet.free(robot.x,robot.y)){
+            const home=this.byId.get(robot.homeId);
+            const cells=home?this.fleet.perimeter(home):[];
+            cells.sort((a,b)=>Math.hypot(a%environment.width-robot.x,Math.floor(a/environment.width)-robot.y)-Math.hypot(b%environment.width-robot.x,Math.floor(b/environment.width)-robot.y));
+            if(cells.length){robot.x=cells[0]%environment.width;robot.y=Math.floor(cells[0]/environment.width);robot.target=null;robot.work=0;}
+        }
+    }
     setBuildings(buildings) { this.setWorld(buildings); }
     setPaused(paused) { this.paused = !!paused; }
     setPowerPriority(priority) {
         if (!['oxygen', 'food'].includes(priority)) return false;
         this.state.powerPriority = priority; return true;
     }
-    isDead() { return !this.invulnerable && (this.state.oxygenMilli === 0 || this.state.starvationSteps >= this.config.starvationGraceSteps); }
+    isDead() { return !this.invulnerable && (this.state.oxygenMilli === 0 || this.state.starvationSteps >= this.config.starvationGraceSteps || (this.state.dehydrationSteps ?? 0) >= this.config.dehydrationGraceSteps); }
     clock() {
         const total = this.state.ticks + this.config.startOffsetSteps, phase = total % this.config.solSteps;
         const hour = phase * 24 / this.config.solSteps;
@@ -150,21 +164,22 @@ class Simulation {
     inRange(id, position) {
         const b = this.byId.get(id);
         if (!b || !position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return false;
-        const cap = SimulationLogistics.resourceCapacity(b);
-        return Math.hypot(position.x - Math.max(b.column, Math.min(position.x, b.column + cap.width)),
-            position.y - Math.max(b.row, Math.min(position.y, b.row + cap.height))) <= 1.5;
+        const box=SimulationLogistics.buildingGroundBounds(b,1,1);
+        return Math.hypot(position.x-Math.max(box.x,Math.min(position.x,box.x+box.width)),
+            position.y-Math.max(box.y,Math.min(position.y,box.y+box.height)))<=1.5;
     }
     startRefill(id, position) {
-        if (this.paused || this.isDead() || !['base', 'lander'].includes(this.byId.get(id)?.type) || !this.inRange(id, position)) return false;
+        if (this.paused || this.isDead() || !['base', 'lander', 'oxygenGenerator'].includes(this.byId.get(id)?.type) || !this.inRange(id, position)) return false;
         this.refilling = id; return true;
     }
     cancelRefill() { this.refilling = null; this.refillingWater = null; }
+    canSupplyDrinkingWater(id) { return this.config.drinkingWaterBuildings.includes(this.byId.get(id)?.type); }
     startWaterRefill(id, position) {
-        if (this.paused || this.isDead() || !this.byId.has(id) || this.capacity(this.byId.get(id)).waterMilli === 0 || !this.inRange(id, position)) return false;
+        if (this.paused || this.isDead() || !this.canSupplyDrinkingWater(id) || !this.inRange(id, position)) return false;
         this.refillingWater = id; return true;
     }
     pumpIce(building, availableOnly = true) {
-        return this.fleet?.env.iceNodes?.find(node => Math.abs(node.column - building.column) + Math.abs(node.row - building.row) === 1 && (!availableOnly || node.remainingMilli > 0));
+        return this.fleet?.env.iceNodes?.find(node => ((building.column===node.column-1||building.column===node.column+(node.size??1))&&building.row>=node.row&&building.row<node.row+(node.size??1)||(building.row===node.row-1||building.row===node.row+(node.size??1))&&building.column>=node.column&&building.column<node.column+(node.size??1)) && (!availableOnly || node.remainingMilli > 0));
     }
     transferItems(sourceId, destinationId, resource, amount, position) {
         if (this.paused || this.isDead() || sourceId === destinationId ||
@@ -223,10 +238,14 @@ class Simulation {
             const stock = s.entities[b.id];
             if (type === 'oxygenGenerator') {
                 const gas = this.group(b.id, 'pipe');
-                const requested = Math.min(c.generatorTransferPerStep, this.space(gas, 'oxygenMilli'));
+                const desired = Math.min(c.generatorTransferPerStep, this.space(gas, 'oxygenMilli'));
+                const water=this.group(b.id,'waterPipe');
+                const requested=Math.min(desired,Math.floor(this.total(water,'waterMilli')*1000/c.generatorWaterPerOxygenMilli));
                 const power = spend(b.id, requested);
+                const waterUsed=Math.ceil(power*c.generatorWaterPerOxygenMilli/1000);
+                this.moveReserve(water,'waterMilli',waterUsed);
                 this.moveReserve(gas, 'oxygenMilli', power, true);
-                this.lastRates[b.id] = { power, oxygen: power, limited: power < requested };
+                this.lastRates[b.id] = { power, oxygen: power, waterUsed, limited: power < desired };
             } else if (type === 'waterPump') {
                 const ice = this.pumpIce(b), water = this.group(b.id, 'waterPipe');
                 const requested = ice ? Math.min(c.waterPumpPerStep, ice.remainingMilli, this.space(water, 'waterMilli')) : 0;
@@ -265,6 +284,8 @@ class Simulation {
             s.waterMilli += moved;
             if (!moved || s.waterMilli === SimulationLogistics.LOGISTICS.player.waterMilli) this.refillingWater = null;
         }
+        s.waterMilli=Math.max(0,s.waterMilli-c.waterUsePerStep);
+        s.dehydrationSteps=s.waterMilli>0?0:Math.min(c.dehydrationGraceSteps,(s.dehydrationSteps??0)+1);
         s.foodUseProgress = (s.foodUseProgress + 1) % c.foodUseSteps;
         if (!s.foodUseProgress && s.items.food) { s.items.food--; if (!s.items.food) delete s.items.food; }
         s.starvationSteps = s.items.food ? 0 : Math.min(c.starvationGraceSteps, s.starvationSteps + 1);
@@ -283,13 +304,22 @@ class Simulation {
     }
     skipNight(baseId, position) {
         if (this.paused || this.clock().daylight || this.isDead() || this.byId.get(baseId)?.type !== 'base' || !this.inRange(baseId, position)) return null;
+        const forecast=this.hazards.forecast();
+        const panels=new Map(this.buildings.filter(b=>b.type==='solar').map(b=>[b.id,this.state.entities[b.id].health??100]));
+        const robots=new Map(this.state.robots.map(r=>[r.id,r.health??100]));
+        const eventBefore=this.state.hazards.sequence;
         const start = this.state.ticks, phase = (start + this.config.startOffsetSteps) % this.config.solSteps;
         const steps = (this.config.daylightStart * this.config.solSteps / 24 - phase + this.config.solSteps) % this.config.solSteps;
         this.cancelRefill(); this.sleepBase = baseId; this.sleepInterrupted = false;
         this.advance(steps * this.config.stepMs - this.state.accumulatorMs);
         const interrupted = this.sleepInterrupted;
         this.sleepBase = null; this.sleepInterrupted = false;
-        return { elapsedSteps: this.state.ticks - start, survived: !this.isDead(), interrupted };
+        const panelDamage=[...panels].filter(([id,h])=>(this.state.entities[id]?.health??100)<h).length;
+        const robotDamage=this.state.robots.filter(r=>(r.health??100)<(robots.get(r.id)??100)&&r.health!==0).length;
+        const destroyed=this.state.robots.filter(r=>r.health===0&&(robots.get(r.id)??0)>0).length;
+        const occurred=this.state.hazards.sequence>eventBefore||!!(this.state.hazards.event?.started)||panelDamage+robotDamage+destroyed>0;
+        return { elapsedSteps: this.state.ticks - start, survived: !this.isDead(), interrupted,
+            morning:{panelDamage,robotDamage,destroyed,missed:!forecast.risk&&occurred,falseAlarm:forecast.risk&&!occurred,occurred} };
     }
     canAfford(type, inventory = this.state.items) { const cost = this.config.costs[type]; return !!cost && ['regolith', 'sulfur'].every(key => (inventory[key] ?? 0) >= (cost[key] ?? 0)); }
     demolitionQuote(kind, column, row, position) {
@@ -338,7 +368,8 @@ class Simulation {
     }
     getPlayerSnapshot() {
         const cap = SimulationLogistics.LOGISTICS.player;
-        return { water: this.state.waterMilli / 1000, waterCapacity: cap.waterMilli / 1000, waterCritical: false, refillingWater: !!this.refillingWater, oxygen: this.state.oxygenMilli / 1000, oxygenCapacity: cap.oxygenMilli / 1000, oxygenCritical: this.state.oxygenMilli <= cap.oxygenMilli * this.config.criticalFraction,
+        return { water: this.state.waterMilli / 1000, waterCapacity: cap.waterMilli / 1000, waterCritical: this.state.waterMilli <= cap.waterMilli * this.config.criticalFraction, dehydrationRemaining: this.config.dehydrationGraceSteps-(this.state.dehydrationSteps??0), refillingWater: !!this.refillingWater, oxygen: this.state.oxygenMilli / 1000, oxygenCapacity: cap.oxygenMilli / 1000, oxygenCritical: this.state.oxygenMilli <= cap.oxygenMilli * this.config.criticalFraction,
+            oxygenEmergency: this.state.oxygenMilli <= this.config.oxygenUsePerStep * this.config.oxygenEmergencySeconds,
             autonomy: Math.floor(this.state.oxygenMilli / this.config.oxygenUsePerStep),
             food: this.state.items.food ?? 0, foodCapacity: cap.food, foodCritical: (this.state.items.food ?? 0) <= cap.food * this.config.criticalFraction,
             materials: SimulationLogistics.materialCount(this.state.items), materialCapacity: cap.materials,
@@ -351,7 +382,7 @@ class Simulation {
         if (!ids.length) return null;
         let power = this.lastPower?.[id];
         if (!power || power.daylight !== this.clock().daylight) {
-            const c = this.config, rooms = new Map();
+            const c = this.config, rooms = new Map(), waterRooms = new Map();
             let solar = 0, demand = 0;
             for (const machineId of ids) {
                 const b = this.byId.get(machineId), stock = this.state.entities[machineId];
@@ -367,7 +398,9 @@ class Simulation {
                 if (b.type === 'oxygenGenerator') {
                     const gas = this.group(machineId, 'pipe');
                     const room = rooms.get(gas) ?? this.space(gas, 'oxygenMilli');
-                    const request = Math.min(c.generatorTransferPerStep, room);
+                    const water=this.group(machineId,'waterPipe'),available=waterRooms.get(water)??this.total(water,'waterMilli');
+                    const request = Math.min(c.generatorTransferPerStep, room,Math.floor(available*1000/c.generatorWaterPerOxygenMilli));
+                    waterRooms.set(water,available-Math.ceil(request*c.generatorWaterPerOxygenMilli/1000));
                     demand += request; rooms.set(gas, room - request);
                 }
             }
@@ -376,7 +409,9 @@ class Simulation {
                 consumption: consumption / 1000, demand: demand / 1000 };
         }
         const net = power.production - power.consumption;
-        return { ...power, net, unmet: Math.max(0, power.demand - power.consumption),
+        const stored = this.total(ids, 'energyMilli') / 1000;
+        const capacity = ids.reduce((sum,id)=>sum+this.capacity(this.byId.get(id)).energyMilli,0)/1000;
+        return { ...power, net, stored, capacity, unmet: Math.max(0, power.demand - power.consumption),
             status: power.demand > power.consumption ? 'powerShortage' : net > 0 ? 'powerSurplus' : net < 0 ? 'powerOnBattery' : 'powerBalanced' };
     }
     getBuildingSnapshot(id) {

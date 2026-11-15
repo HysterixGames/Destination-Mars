@@ -9,7 +9,7 @@ test('greenhouse harvest remains local; power shortage preserves growth and prio
  const restored=new Simulation(saved,world);restored.startRefill('b1',{x:1,y:1});restored.advance(30000);
  assert.equal(restored.state.entities.b2.items.food,6);assert.equal(restored.state.items.food,5);
  restored.state.entities.b1.energyMilli=0;restored.advance(1000);assert.equal(restored.state.entities.b2.growth,0);
- for(const priority of ['oxygen','food']){const s=new Simulation(undefined,world);s.state.entities.b1.energyMilli=1000;s.setPowerPriority(priority);s.advance(1000);
+ for(const priority of ['oxygen','food']){const s=new Simulation(undefined,world);s.state.entities.b1.energyMilli=1000;s.state.entities.b3.waterMilli=2000;s.setPowerPriority(priority);s.advance(1000);
  assert.equal(s.state.entities.b2.growth,priority==='food'?1000:0);assert.equal(s.state.entities.b3.oxygenMilli,priority==='oxygen'?1000:0);}
 });
 test('disabled or full greenhouse uses no power, starvation ignores remote food',()=>{

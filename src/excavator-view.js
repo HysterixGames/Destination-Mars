@@ -58,6 +58,7 @@ class ExcavatorView {
             const phase = event && ticks >= event.start && event.type === 'solar' && !sim.hazards.docked(robot) && robot.health !== 0
                 ? ((ticks + fraction - event.start) % sim.hazards.config.pulse) : 2;
             const lift = phase < 1 ? Math.sin(phase * Math.PI) * 12 : 0;
+            sprite.setDepth(worldDepth(y));
             sprite.setPosition(x, y - lift).setFrame(`pose-${pose.frame}`).setFlipX(false).setAngle(lift ? Math.sin(phase*Math.PI*2)*12 : 0);
             if (robot.health === 0) sprite.setTint(0x665b59); else if ((robot.health??100)<50) sprite.setTint(0xd99a74); else sprite.clearTint();
         }
@@ -104,7 +105,8 @@ class ExcavatorView {
             const robot = robots.find(r => r.id === row.dataset.robot), paragraphs = row.querySelectorAll('p');
             I18n.setText(paragraphs[0], 'excavatorNameStatus', { id: robot.id.slice(1), status: I18n.t(`excavator.${robot.status}`) });
             ResourceUI.metrics(row.children[1], [
-                {id:'battery',resource:'energy',value:robot.energyMilli / 1000,cap:config.batteryMilli / 1000,detail:I18n.t('hazard.condition',{health:I18n.number(robot.health??100)})},
+                {id:'cargo',resource:'materials',value:(robot.cargo.regolith??0)+(robot.cargo.sulfur??0),cap:config.cargoCapacity},
+                {id:'battery',resource:'battery',value:robot.energyMilli / 1000,cap:config.batteryMilli / 1000,detail:I18n.t('hazard.condition',{health:I18n.number(robot.health??100)})},
                 {id:'regolith',resource:'regolith',value:I18n.number(robot.cargo.regolith ?? 0)},
                 {id:'sulfur',resource:'sulfur',value:I18n.number(robot.cargo.sulfur ?? 0)}
             ]);

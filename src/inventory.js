@@ -87,6 +87,8 @@ class Inventory {
     }
 
     render() {
+        document.getElementById('inventory-load').max=LOGISTICS.player.materials;
+        document.getElementById('inventory-load').value=materialCount(this.items);
         I18n.setText(document.getElementById('inventory-capacity'), 'bagCapacity', { count: I18n.number(materialCount(this.items)), cap: LOGISTICS.player.materials });
         this.grid.replaceChildren();
         const entries = Object.entries(this.items).sort(([a], [b]) => a.localeCompare(b));

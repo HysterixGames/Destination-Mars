@@ -1,3 +1,6 @@
+// Ground-foot sorting keeps perspective independent of artwork height.
+function worldDepth(y) { return 1 + y / 100000; }
+
 const PLAYER = {
     frameWidth: 190,
     frameHeight: 255,
@@ -22,7 +25,7 @@ class MarsScene extends Phaser.Scene {
     }
 
     preload() {
-        for (let i = 1; i <= 3; i++) this.load.image(`ice-${i}`, `assets/terrain/ice-0${i}.png`);
+        this.load.image('ice-deposits','assets/terrain/ice-deposits-sheet.png');
         this.load.image('excavator-sheet', 'assets/vehicles/excavator-sheet.png');
         this.load.image('landing-flame', 'assets/effects/thruster-flame.png');
         this.load.image('network-ports', 'assets/effects/network-ports-sheet.png');
@@ -33,6 +36,8 @@ class MarsScene extends Phaser.Scene {
             if (definition.image) this.load.image(definition.texture, definition.image);
         }
         this.load.tilemapTiledJSON('marsMap', 'assets/maps/mars-map.json');
+        this.load.image('regolith-deposit', 'assets/terrain/regolith-deposit.png');
+        this.load.image('hazard-vfx', 'assets/effects/hazard-vfx-sheet.png');
         for (let i=1;i<=3;i++) this.load.image(`meteorite-${i}`, `assets/terrain/meteorite-0${i}.png`);
         this.load.spritesheet('astronaut', 'assets/characters/astronaut-walk-sheet.png', {
             frameWidth: PLAYER.frameWidth,
@@ -90,7 +95,7 @@ class MarsScene extends Phaser.Scene {
             this.zone.x * this.zoneWidth + this.state.player.x,
             this.zone.y * this.zoneHeight + this.state.player.y,
             'astronaut', PLAYER.directionRows[this.facing] * 2
-        ).setOrigin(0.5, 1).setScale(PLAYER.height / PLAYER.frameHeight).setDepth(1);
+        ).setOrigin(0.5, 1).setScale(PLAYER.height / PLAYER.frameHeight).setDepth(worldDepth(this.zone.y*this.zoneHeight+this.state.player.y));
         const scale = this.player.scaleX;
         this.player.body.setSize(PLAYER.bodyWidth / scale, PLAYER.bodyHeight / scale, false);
         this.player.body.setOffset((PLAYER.frameWidth - PLAYER.bodyWidth / scale) / 2,
@@ -127,6 +132,7 @@ class MarsScene extends Phaser.Scene {
         ensureVolcanoes(this);
         this.iceField = new IceField(this);
         this.collection = new CollectionSystem(this);
+        this.collection.syncVisuals();this.restoreFreePosition();
         this.simulation.attachEnvironment({ width: this.state.zoneWidth * 3, height: this.state.zoneHeight * 2,
             zoneWidth: this.state.zoneWidth, zoneHeight: this.state.zoneHeight,
             nodes: this.collection.nodes, collection: this.state.collection, collectionConfig: COLLECTION_CONFIG,
@@ -348,7 +354,7 @@ class MarsScene extends Phaser.Scene {
     updateSimulationHUD() {
         if (!this.simulation || !this.hud) return;
         const snapshot = this.simulation.getSnapshot();
-        snapshot.paused ||= !!this.tutorial?.freezeTime;
+        snapshot.paused ||= !!this.tutorial?.freezeTime || !!this.devMode?.freeze;
         this.hud.update(snapshot);
         this.updateNightLighting();
         this.equipment?.refresh();
@@ -399,9 +405,10 @@ class MarsScene extends Phaser.Scene {
     endMission() {
         if (this.gameOver || this.simulation?.invulnerable) return;
         const oxygenDepleted = this.simulation.state.oxygenMilli === 0;
-        I18n.setText(document.getElementById('end-title'), oxygenDepleted ? 'endTitle' : 'endFoodTitle');
-        I18n.setText(document.getElementById('end-reason'), oxygenDepleted ? 'endReason' : 'endFoodReason');
-        I18n.setText(document.getElementById('end-help'), oxygenDepleted ? 'endHelp' : 'endFoodHelp');
+        const thirst=this.simulation.state.starvationSteps<this.simulation.config.starvationGraceSteps;
+        I18n.setText(document.getElementById('end-title'), oxygenDepleted ? 'endTitle' : thirst?'endThirstTitle':'endFoodTitle');
+        I18n.setText(document.getElementById('end-reason'), oxygenDepleted ? 'endReason' : thirst?'endThirstReason':'endFoodReason');
+        I18n.setText(document.getElementById('end-help'), oxygenDepleted ? 'endHelp' : thirst?'endThirstHelp':'endFoodHelp');
         this.gameOver = true;
         this.equipment?.close();
         this.collection?.cancel();
@@ -424,6 +431,8 @@ class MarsScene extends Phaser.Scene {
     }
 
     update(time, delta) {
+        if(this.player)this.player.setDepth(worldDepth(this.player.y));
+        this.devMode?.updateCollisions();
         if (this.gameOver) return;
         if (this.landing?.active) { this.landing.update(delta); this.simulationLastTime = performance.now(); return; }
         if (this.sleeping) { this.simulationLastTime = performance.now(); return; }
@@ -435,12 +444,12 @@ class MarsScene extends Phaser.Scene {
             if (this.simulation.refilling && !this.simulation.inRange(this.simulation.refilling, this.equipment.playerPosition())) this.simulation.cancelRefill();
             if (this.simulation.refillingWater && !this.simulation.inRange(this.simulation.refillingWater, this.equipment.playerPosition())) this.simulation.refillingWater = null;
             const now = performance.now();
-            const elapsed = now - this.simulationLastTime;
-            if (!document.hidden) activeElapsedMs = elapsed;
+            const elapsed = (now - this.simulationLastTime) * (this.devMode?.speed ?? 1);
+            if (!document.hidden && !this.devMode?.freeze) activeElapsedMs = elapsed;
             this.simulationLastTime = now;
             const oxygenBefore = this.simulation.state.oxygenMilli;
             const wasRefilling = !!this.simulation.refilling;
-            if (!document.hidden && !this.tutorial?.freezeTime && this.simulation.advance(elapsed)) {
+            if (!document.hidden && !this.tutorial?.freezeTime && !this.devMode?.freeze && this.simulation.advance(elapsed)) {
                 if (wasRefilling && this.simulation.state.oxygenMilli > oxygenBefore) this.tutorial?.record('refilled');
                 this.updateSimulationHUD();
                 this.collection.syncVisuals();
@@ -511,7 +520,7 @@ const config = {
     backgroundColor: '#171717',
     pixelArt: true,
     roundPixels: true,
-    scene: [TitleScene, MarsScene]
+    scene: [StudioScene, TitleScene, MarsScene]
 };
 
 const game = new Phaser.Game(config);

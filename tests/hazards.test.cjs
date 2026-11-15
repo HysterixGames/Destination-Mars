@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Simulation,SIMULATION_CONFIG}=require('../src/simulation.js');
-const config={...SIMULATION_CONFIG,oxygenUsePerStep:0,foodUseSteps:100000,hazards:{...SIMULATION_CONFIG.hazards,firstDelay:2,warning:1}};
+const config={...SIMULATION_CONFIG,oxygenUsePerStep:0,foodUseSteps:100000,hazards:{...SIMULATION_CONFIG.hazards,protectedSols:0,firstDelay:2,warning:1}};
 const world=[{id:'b1',type:'solar',column:0,row:0},{id:'b2',type:'battery',column:1,row:0},{id:'b3',type:'solar',column:3,row:0,enabled:false},{id:'b4',type:'storage',column:5,row:5},{id:'b5',type:'volcano',column:14,row:5}];
 function setup(){return new Simulation(undefined,structuredClone(world),config);}
 test('warning, partial meteor damage, folded protection, reduced output and paid repair persist',()=>{
