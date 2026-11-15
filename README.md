@@ -1,0 +1,69 @@
+# Destination Mars
+
+Current milestone: **1.0** — see [release notes](docs/releases/1.0.md).
+
+Browser game built with Phaser 4.2.1 and plain JavaScript. Titles and UI support
+English, French (Objectif Mars) and Spanish (Objetivo: Marte).
+
+## Run locally
+
+Serve this directory with VS Code Live Server or:
+
+```sh
+python3 -m http.server 8765
+```
+
+Open http://localhost:8765. No build or package installation is required.
+Phaser currently loads from its existing CDN URL.
+
+## Project layout
+
+```text
+index.html          Page markup and ordered deferred script loading
+favicon.ico         Browser root fallback; keep at this location
+src/                Game scenes, systems, simulation, persistence and translations
+styles/game.css     Extracted page and UI styles
+assets/
+  buildings/        Building sprites and the shared building sheet
+  characters/       Astronaut animation sheet
+  effects/          Thruster flame and network connector sheet
+  maps/             Runtime map metadata
+  terrain/          Terrain tiles and volcano sprite
+  ui/               Logo, title backdrop, favicon and construction button
+  vehicles/         Directional excavator animation sheet
+  source/           Unused studies, original exports and retired cinematics
+docs/               Gameplay, simulation and integration documentation
+  assets/           Asset dimensions, frame conventions and generation notes
+tests/              Node tests for simulation, migration and tutorial
+```
+
+Asset and file names use lowercase English `kebab-case`; numbered variants use
+two digits. See [the asset catalog](assets/README.md) for the complete rename map.
+Source material is preserved separately and is not loaded by the runtime.
+
+Script asset URLs resolve relative to `index.html`, not `src/`. CSS URLs resolve
+relative to `styles/game.css`. Tiled image paths resolve relative to their JSON.
+Keep texture keys, building type IDs and localStorage keys stable: they are not
+filenames, and changing them can affect saved missions.
+
+## Checks
+
+```sh
+node --test tests/*.test.cjs
+```
+
+See [simulation](docs/simulation.md), [equipment](docs/equipment.md),
+[inventory](docs/inventory.md), [collection](docs/collection.md) and
+[tutorial](docs/tutorial.md) for implementation details.
+
+See [excavators](docs/excavators.md) for autonomous collection and charging.
+
+## Testing shortcut
+
+During a mission (including its death screen), enter Up, Up, Down, Down, Left,
+Right, Left, Right, B, A to toggle immortal developer mode. A gold HUD badge
+indicates it is active. Resources and simulation continue normally, including
+at zero oxygen/food; disabling it with exhausted reserves ends the mission.
+Enabling it on the death screen resumes testing without refilling resources.
+The flag survives new missions within the current page but resets on page reload
+and is never stored in a saved mission. Typing in form fields is ignored.

@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="gameTitle">Destination Mars</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon.png">
+    <link rel="icon" type="image/x-icon" sizes="16x16 32x32 48x48 64x64" href="favicon.ico?v=2">
+
+    <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.js"></script>
+    <script src="src/i18n.js" defer></script>
+    <script src="src/resource-ui.js" defer></script>
+    <script src="src/networks.js" defer></script>
+    <script src="src/excavators.js" defer></script>
+    <script src="src/hazards.js" defer></script>
+    <script src="src/hazard-view.js" defer></script>
+    <script src="src/simulation.js" defer></script>
+    <script src="src/logistics-save.js" defer></script>
+    <script src="src/resource-hud.js" defer></script>
+    <script src="src/save-game.js" defer></script>
+    <script src="src/pause-menu.js" defer></script>
+    <script src="src/construction.js" defer></script>
+    <script src="src/terrain.js" defer></script>
+    <script src="src/player-idle.js" defer></script>
+    <script src="src/inventory.js" defer></script>
+    <script src="src/collection.js" defer></script>
+    <script src="src/equipment.js" defer></script>
+    <script src="src/excavator-view.js" defer></script>
+    <script src="src/tutorial.js" defer></script>
+    <script src="src/volcanoes.js" defer></script>
+    <script src="src/ice.js" defer></script>
+    <script src="src/title-screen.js" defer></script>
+    <script src="src/landing.js" defer></script>
+    <script src="src/dev-mode.js" defer></script>
+    <script src="src/game.js" defer></script>
+
+    <link rel="stylesheet" href="styles/game.css">
+</head>
+<body>
+    <main id="title-screen" aria-labelledby="title-heading">
+        <div class="title-content">
+            <img class="title-logo" src="assets/ui/game-logo.png" alt="" width="128" height="128">
+            <h1 id="title-heading" data-i18n="gameTitle"></h1>
+            <p class="title-tagline" data-i18n="titleTagline"></p>
+            <div class="menu-actions">
+                <button id="title-continue" type="button" data-i18n="titleContinue" hidden></button>
+                <button id="title-new-game" type="button" data-i18n="titleNewGame"></button>
+            </div>
+            <p id="title-save-warning" role="status" hidden></p>
+            <label class="language-setting" for="title-language-select">
+                <span data-i18n="language"></span>
+                <select id="title-language-select"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select>
+            </label>
+        </div>
+    </main>
+    <section id="intro-screen" data-i18n-aria="introCaption" aria-label="Introduction" hidden>
+        <p class="mission-label" data-i18n="introCaption"></p>
+        <button id="intro-skip" type="button" data-i18n="introSkip"></button>
+    </section>
+    <dialog id="tutorial-welcome" class="game-menu" aria-labelledby="tutorial-welcome-title">
+        <img class="game-logo" src="assets/ui/game-logo.png" alt="" aria-hidden="true" width="64" height="64">
+        <p class="mission-label" data-i18n="gameTitle"></p>
+        <h1 id="tutorial-welcome-title" class="menu-title" data-i18n="tutorialWelcomeTitle"></h1>
+        <p data-i18n="tutorialWelcomeBody"></p>
+        <p class="controls-help" data-i18n="tutorialWelcomeSafety"></p>
+        <div class="menu-actions">
+            <button id="tutorial-start" type="button" data-i18n="tutorialStart"></button>
+            <button id="tutorial-skip-welcome" type="button" data-i18n="tutorialSkip"></button>
+        </div>
+    </dialog>
+    <section id="tutorial-card" class="game-menu" aria-labelledby="tutorial-title" hidden>
+        <p id="tutorial-progress"></p>
+        <h2 id="tutorial-title"></h2>
+        <p id="tutorial-objective" aria-live="polite"></p>
+        <ul id="tutorial-checklist"></ul>
+        <details id="tutorial-details"><summary data-i18n="tutorialHelpLabel"></summary><p id="tutorial-help"></p></details>
+        <p id="tutorial-clock"></p>
+        <div class="menu-actions">
+            <button id="tutorial-next" type="button" data-i18n="tutorialContinue" hidden></button>
+            <button id="tutorial-skip" type="button" data-i18n="tutorialSkip"></button>
+        </div>
+    </section>
+    <div id="night-overlay" aria-hidden="true"></div>
+    <aside id="resource-hud" data-i18n-aria="reserves" aria-label="Réserves de la colonie" hidden>
+        <div class="resource-row">
+            <div class="resource-card">
+                <span class="hud-icon hud-icon--bag" aria-hidden="true"></span>
+                <div>
+                    <div class="resource-heading"><span data-i18n="bagMaterials">MATERIALS</span><strong id="energy"></strong></div>
+                    <div id="energy-bar" class="resource-bar" role="progressbar" data-i18n-aria="bagMaterials" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><span class="resource-fill"></span></div>
+                    <small id="energy-rates"></small>
+                </div>
+            </div>
+            <div class="resource-card">
+                <span class="hud-icon hud-icon--oxygen" aria-hidden="true"><span>O₂</span></span>
+                <div>
+                    <div class="resource-heading"><span data-i18n="suitOxygen">SUIT OXYGEN</span><strong id="oxygen"></strong></div>
+                    <div id="oxygen-bar" class="resource-bar" role="progressbar" data-i18n-aria="oxygenReserve" aria-label="Réserve d’oxygène" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span class="resource-fill"></span></div>
+                    <small id="oxygen-rates"></small>
+                </div>
+            </div>
+            <div class="resource-card">
+                <span class="hud-icon" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+                        <path fill="#172635" d="M7 2h18v3h3v25H4V5h3z"/>
+                        <path fill="#b67b48" d="M7 7h18v20H7z"/>
+                        <path fill="#edc78d" d="M7 5h18v4H7zM7 25h18v2H7z"/>
+                        <path fill="#f4e2b9" d="M11 13h10v3h2v6H9v-6h2z"/>
+                        <path fill="#b67b48" d="M13 16h2v3h-2zM18 16h2v3h-2z"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="resource-heading"><span data-i18n="food">NOURRITURE</span><strong id="food">—</strong></div>
+                    <div id="food-bar" class="resource-bar" role="progressbar" data-i18n-aria="food" aria-valuemin="0" aria-valuemax="40" aria-valuenow="24"><span class="resource-fill"></span></div>
+                    <small id="food-rates"></small>
+                </div>
+            </div>
+            <div class="resource-card">
+                <span class="hud-icon" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" shape-rendering="crispEdges">
+                        <path fill="#172635" d="M14 1h4v4h3v5h3v5h3v11h-3v3H8v-3H5V15h3v-5h3V5h3z"/>
+                        <path fill="#409cca" d="M14 7h4v5h3v5h3v7h-3v3H11v-3H8v-7h3v-5h3z"/>
+                        <path fill="#a8e8ef" d="M12 16h3v7h-3zM15 12h3v4h-3z"/>
+                    </svg>
+                </span>
+                <div>
+                    <div class="resource-heading"><span data-i18n="water">WATER</span><strong id="water">—</strong></div>
+                    <div id="water-bar" class="resource-bar" role="progressbar" data-i18n-aria="water" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span class="resource-fill"></span></div>
+                    <small id="water-rates"></small>
+                </div>
+            </div>
+        </div>
+        <p id="mission-clock"></p>
+        <p id="power-priority"></p>
+        <p id="network-power-hud" hidden></p>
+        <p id="dev-mode-badge" data-i18n="devModeBadge" hidden></p>
+        <p id="resource-warning" role="status" hidden></p>
+    </aside>
+    <button id="build-button" type="button" data-i18n-aria="build" aria-label="Ouvrir le menu de construction" data-i18n-title="build" title="Build" disabled>
+        <img src="assets/ui/build-button.png" alt="">
+    </button>
+    <dialog id="build-menu" class="game-menu" aria-labelledby="build-title">
+        <p class="mission-label" data-i18n="gameTitle">Destination Mars</p>
+        <h2 id="build-title" class="menu-title" data-i18n="build">Construire</h2>
+        <p id="build-balance" class="controls-help" role="status"></p>
+        <div id="building-options" class="menu-actions"></div>
+        <details class="demolition-menu"><summary data-i18n="demo.menu"></summary><div id="demolition-options" class="menu-actions"></div><p class="controls-help" data-i18n="demo.help"></p></details>
+        <p class="controls-help" data-i18n="buildHelp">Choisis un bâtiment, puis règle son emplacement sur la grille.</p>
+        <div class="menu-actions">
+            <button id="close-build-menu" type="button" data-i18n="back">Retour · Échap</button>
+        </div>
+    </dialog>
+    <section id="build-placement" data-i18n-aria="placement" aria-label="Placement du bâtiment" hidden>
+        <p id="placement-status" role="status"></p>
+        <p data-i18n="moveGhost">Arrows / WASD · Move preview</p>
+        <div class="menu-actions">
+            <button id="confirm-building" type="button" data-i18n="confirmBuild">Placer · Entrée</button>
+            <button id="cancel-building" type="button" data-i18n="cancelBuild">Annuler · Échap</button>
+        </div>
+    </section>
+    <p id="pause-hint" data-i18n="pauseHint">ÉCHAP · PAUSE</p>
+    <dialog id="pause-menu" class="game-menu" aria-labelledby="pause-title">
+        <img class="game-logo" src="assets/ui/game-logo.png" alt="" aria-hidden="true" width="64" height="64">
+        <p class="mission-label" data-i18n="gameTitle">Destination Mars</p>
+        <h1 id="pause-title" class="menu-title" data-i18n="pausedTitle">Mission en pause</h1>
+        <div class="menu-actions">
+            <button id="resume-game" type="button" data-i18n="resume">Reprendre</button>
+            <button id="new-game" type="button" data-i18n="newGame">Nouvelle partie</button>
+            <button id="tutorial-skip-pause" type="button" data-i18n="tutorialSkip" hidden></button>
+        </div>
+        <label class="language-setting" for="language-select">
+            <span data-i18n="language">Language</span>
+            <select id="language-select">
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+            </select>
+        </label>
+        <div class="mission-status">
+            <span id="zone-label"></span>
+            <span id="save-status" role="status" data-i18n="loading">Chargement…</span>
+        </div>
+        <p class="simulation-note">
+            <span data-i18n="timeNote"></span>
+            <a href="https://www.giss.nasa.gov/tools/mars24/help/notes.html" target="_blank" rel="noopener" data-i18n="source">Source : NASA Mars24</a>.<br>
+            <span data-i18n="dayNote"></span><br>
+            <span data-i18n="unitNote"></span>
+        </p>
+        <p class="controls-help" data-i18n="controls" style="white-space: pre-line"></p>
+    </dialog>
+    <dialog id="end-menu" class="game-menu" aria-labelledby="end-title" aria-describedby="end-reason">
+        <img class="game-logo" src="assets/ui/game-logo.png" alt="" aria-hidden="true" width="64" height="64">
+        <p class="mission-label" data-i18n="endLabel">DESTINATION MARS · MISSION ENDED</p>
+        <h1 id="end-title" class="menu-title" data-i18n="endTitle">Oxygène épuisé</h1>
+        <p id="end-reason" data-i18n="endReason">L’astronaute n’a plus d’oxygène. La mission est terminée.</p>
+        <p id="end-summary" class="controls-help"></p>
+        <p id="end-help" class="controls-help" data-i18n="endHelp">Pour la prochaine mission : construis un générateur d’oxygène et prévois assez d’énergie pour la nuit.</p>
+        <div class="menu-actions" style="margin-top: 24px">
+            <button id="restart-mission" type="button" data-i18n="restart">Recommencer une mission</button>
+        </div>
+    </dialog>
+    <dialog id="inventory-menu" class="game-menu" aria-labelledby="inventory-title">
+        <p class="mission-label" data-i18n="gameTitle">Destination Mars</p>
+        <h1 id="inventory-title" class="menu-title" data-i18n="inventory">Inventory</h1>
+        <p id="inventory-capacity"></p>
+        <p id="inventory-empty" class="controls-help" data-i18n="inventoryEmpty">Your inventory is empty. Collected resources will appear here.</p>
+        <ul id="inventory-slots" data-i18n-aria="inventory" aria-label="Inventory"></ul>
+        <div class="menu-actions"><button id="close-inventory" type="button" data-i18n="closeInventory">Close · Tab / Esc</button></div>
+    </dialog>
+    <aside id="collection-hint" hidden>
+        <p id="collection-text" role="status"></p>
+        <progress id="collection-progress" max="6000" value="0" data-i18n-aria="harvestProgress" aria-label="Harvest progress" hidden></progress>
+    </aside>
+    <aside id="hazard-banner" hidden><strong id="hazard-alert" role="status" aria-live="polite"></strong><p id="hazard-advice"></p><div class="hazard-actions"><button id="hazard-fold" type="button"></button><button id="hazard-recall" type="button" data-i18n="hazard.recall"></button></div><details><summary data-i18n="hazard.scienceTitle"></summary><p data-i18n="hazard.science"></p></details></aside>
+    <p id="repair-hint" hidden></p>
+    <p id="equipment-hint" hidden></p>
+    <section id="equipment-panel" class="game-menu" role="region" aria-labelledby="equipment-title" hidden>
+        <p class="mission-label" data-i18n="equipmentControls">EQUIPMENT CONTROLS</p>
+        <h2 id="equipment-title" class="menu-title"></h2>
+        <div class="equipment-actions">
+        <div class="menu-actions"><button id="repair-equipment" type="button" hidden></button></div>
+        <div class="menu-actions"><button id="refill-suit" type="button" data-i18n="refillSuit" hidden></button></div>
+        <div class="menu-actions"><button id="refill-water" type="button" data-i18n="refillWater" hidden></button></div>
+        <div class="menu-actions"><button id="equipment-toggle" type="button"></button></div>
+        <div class="menu-actions"><button id="connect-touching" type="button" hidden></button></div>
+        <div class="menu-actions"><button id="sleep-in-base" type="button" data-i18n="sleepInBase" hidden>Enter base · Sleep until dawn</button></div>
+        </div>
+        <p id="equipment-status" role="status"></p>
+        <div id="equipment-output" class="stock-grid" hidden></div>
+        <p id="equipment-warning" data-i18n="generatorLimited" hidden></p>
+        <details class="equipment-help"><summary data-i18n="ui.powerDetails"></summary>
+        <p id="equipment-network" class="equipment-state"></p>
+        <div id="equipment-power" class="stock-grid power-grid" hidden></div>
+        </details>
+        <h3 class="section-label" data-i18n="ui.localReserves"></h3>
+        <div id="equipment-stocks" class="stock-grid"></div>
+        <p id="logistics-notice" class="controls-help" data-i18n="logisticsMigration" hidden></p>
+        <button id="dismiss-logistics-notice" type="button" data-i18n="dismissNotice" hidden></button>
+        <div id="equipment-transfers"></div>
+        <p id="transfer-message" role="status"></p>
+        <details id="sleep-help" class="equipment-help" hidden><summary data-i18n="ui.sleepHelp"></summary><p class="controls-help" data-i18n="sleepHelp"></p></details>
+        <label class="language-setting" for="power-priority-select">
+            <span data-i18n="powerPriority">Colony power priority</span>
+            <select id="power-priority-select">
+                <option value="oxygen" data-i18n="priorityOxygen">Oxygen</option>
+                <option value="food" data-i18n="priorityFood">Food</option>
+            </select>
+        </label>
+        <details class="equipment-help"><summary data-i18n="ui.moreHelp"></summary><p class="controls-help" data-i18n="foodPriorityPending"></p></details>
+        <p class="controls-help" data-i18n="equipmentTimeContinues"></p>
+        <section id="excavators-panel" hidden>
+            <h3 data-i18n="excavatorStation"></h3>
+            <p class="controls-help" data-i18n="excavatorHelp"></p>
+            <button id="create-excavator" type="button"></button>
+            <p id="excavator-empty" data-i18n="excavatorEmpty"></p>
+            <div id="excavator-list"></div>
+        </section>
+        <div class="menu-actions"><button id="close-equipment" type="button" data-i18n="closeEquipment">Close · E / Esc</button></div>
+    </section>
+</body>
+</html>
