@@ -24,13 +24,13 @@ function validateCollection(saved, state) {
             !Number.isInteger(node.zoneY) || node.zoneY < 0 || node.zoneY > 1 ||
             node.column < node.zoneX * state.zoneWidth || node.column >= (node.zoneX + 1) * state.zoneWidth ||
             node.row < node.zoneY * state.zoneHeight || node.row >= (node.zoneY + 1) * state.zoneHeight ||
-            typeof node.depleted !== 'boolean'||!Number.isInteger(depositSize(node))||depositSize(node)<1||depositSize(node)>3||node.column+depositSize(node)>(node.zoneX+1)*state.zoneWidth||node.row+depositSize(node)>(node.zoneY+1)*state.zoneHeight||node.remaining!==undefined&&(!Number.isSafeInteger(node.remaining)||node.remaining<0||node.remaining>COLLECTION_CONFIG.yield*depositSize(node)**2)) throw new Error('Invalid deposit');
+            typeof node.depleted !== 'boolean'||!Number.isInteger(depositSize(node))||depositSize(node)<1||depositSize(node)>3||node.column+depositSize(node)>(node.zoneX+1)*state.zoneWidth||node.row+depositSize(node)>(node.zoneY+1)*state.zoneHeight||node.remaining!==undefined&&(!Number.isSafeInteger(node.remaining)||node.remaining<0||node.remaining>COLLECTION_CONFIG.yield*depositSize(node)**2||node.depleted!==(node.remaining===0))) throw new Error('Invalid deposit');
         const zone = `${node.zoneX},${node.zoneY}`;
-        const position = `${node.column},${node.row},${depositSize(node)}`;
         counts.set(zone, (counts.get(zone) ?? 0) + 1);
-        if (counts.get(zone) > COLLECTION_CONFIG.depositsPerZone || positions.has(position)) {
+        if (counts.get(zone) > COLLECTION_CONFIG.depositsPerZone) {
             throw new Error('Duplicate deposit');
         }
+        if(node.depleted)continue;
         for(let y=node.row;y<node.row+depositSize(node);y++)for(let x=node.column;x<node.column+depositSize(node);x++){const key=`${x},${y}`;if(positions.has(key))throw new Error('Overlapping deposits');positions.add(key);}
     }
     return saved;
@@ -100,33 +100,6 @@ class CollectionSystem {
         return { version: 1, nodes };
     }
 
-    regenerate() {
-        const saved = this.scene.state.collection;
-        const ticks = this.scene.simulation.state.ticks;
-        const intervals = Math.floor((ticks - saved.lastRespawnTick) / COLLECTION_CONFIG.respawnSteps);
-        if (intervals <= 0) return;
-        // Full-map intervals are discarded, so harvesting cannot release a backlog.
-        saved.lastRespawnTick += intervals * COLLECTION_CONFIG.respawnSteps;
-        const activeCount = this.nodes.filter(node => !node.depleted).length;
-        let remaining = Math.min(intervals, Math.max(0, COLLECTION_CONFIG.maxActiveDeposits - activeCount));
-        const depleted = this.nodes.filter(node => node.depleted);
-        while (remaining > 0 && depleted.length) {
-            const node = depleted.splice(Math.floor(Math.random() * depleted.length), 1)[0];
-            const candidates = this.candidates(node.zoneX, node.zoneY).filter(point =>
-                !this.nodes.some(other => other !== node &&
-                    (point.column === other.column && point.row === other.row ||
-                        !other.depleted && depositDistance(other,point.column+0.5,point.row+0.5)<3)));
-            if (!candidates.length) continue;
-            const point=candidates[Math.floor(Math.random()*candidates.length)],size=chooseDepositSize(point,candidates);
-            Object.assign(node,point,{size,remaining:COLLECTION_CONFIG.yield*size*size,depleted:false});
-            const index = this.nodes.indexOf(node);
-            this.visuals[index].destroy();
-            this.visuals[index] = this.draw(node);
-            remaining--;
-        }
-        this.scene.persist();
-    }
-
     candidates(zoneX, zoneY) {
         const scene = this.scene;
         const state = scene.state;
@@ -139,14 +112,8 @@ class CollectionSystem {
                 if (x < bounds.left + state.tileWidth || x > bounds.right - state.tileWidth ||
                     y < bounds.top + state.tileHeight || y > bounds.bottom - state.tileHeight) continue;
                 if (Math.hypot(x - scene.player.x, y - scene.player.y) < state.tileWidth * 2) continue;
-                if (state.buildings.some(building => {
-                    const type = BUILDING_TYPES[building.type];
-                    return column >= building.column - 1 && column <= building.column + type.width &&
-                        row >= building.row - 1 && row <= building.row + type.height;
-                })) continue;
-                if(this.nodes?.some(n=>!n.depleted&&depositDistance(n,column+0.5,row+0.5)<1))continue;
-                if (state.connections?.some(link => link.column === column && link.row === row)) continue;
-                if (state.ice?.nodes.some(n => n.remainingMilli > 0 && depositDistance(n,column+0.5,row+0.5)<2)) continue;
+                if(!depositCellAvailable(column,row,{buildings:state.buildings,connections:state.connections,
+                    nodes:this.nodes??[],iceNodes:state.ice?.nodes??[]}))continue;
                 candidates.push({ column, row });
             }
         }
@@ -166,9 +133,9 @@ class CollectionSystem {
         for (const [index, node] of this.nodes.entries()) {
             if (node.depleted) continue;
             const bounds = this.scene.screenBounds({ x: node.zoneX, y: node.zoneY });
-            const x = (node.column + 0.5) * this.scene.state.tileWidth;
-            const y = (node.row + 0.5) * this.scene.state.tileHeight;
-            if (x >= bounds.left + 20 && x <= bounds.right - 20 && y >= bounds.top + 20 && y <= bounds.bottom - 20) continue;
+            const x = node.column * this.scene.state.tileWidth;
+            const y = node.row * this.scene.state.tileHeight;
+            if (x >= bounds.left && x+depositSize(node)*this.scene.state.tileWidth<=bounds.right && y>=bounds.top && y+depositSize(node)*this.scene.state.tileHeight<=bounds.bottom) continue;
             const candidates = this.candidates(node.zoneX, node.zoneY).filter(point =>
                 !this.nodes.some(other => other !== node && point.column === other.column && point.row === other.row));
             const cells=new Set(candidates.map(p=>`${p.column},${p.row}`));
@@ -189,7 +156,7 @@ class CollectionSystem {
         const stock=this.scene.simulation.state.entities[building.id].items;
         const amount=Math.min(5,stock.sulfur??0);
         if(!amount||!this.scene.inventory.canAdd('sulfur',amount)){this.root.hidden=false;this.progress.hidden=true;I18n.setText(this.text,amount?'bagFull':'sulfurEmpty');return;}
-        this.active={...building,kind:'volcano'};this.elapsedMs=0;this.messageMs=0;this.scene.player.setVelocity(0);this.showProgress();
+        this.active={...building,kind:'volcano'};this.elapsedMs=0;this.messageMs=0;this.scene.player.setVelocity(0);this.scene.player.anims.stop();this.showProgress();
     }
 
     distance(node) {
@@ -235,7 +202,7 @@ class CollectionSystem {
                     this.cancel();return true;
                 }
                 const remaining=node.remaining??COLLECTION_CONFIG.yield*depositSize(node)**2;
-                const amount=Math.min(remaining,COLLECTION_CONFIG.yield*depositSize(node),LOGISTICS.player.materials-materialCount(this.scene.inventory.items));
+                const amount=Math.min(remaining,COLLECTION_CONFIG.yield*depositSize(node),Math.max(0,LOGISTICS.player.materials-materialCount(this.scene.inventory.items)));
                 node.remaining=remaining-amount;node.depleted=node.remaining===0;
                 const rewarded=amount>0&&this.scene.inventory.add('regolith',amount);
                 if(!rewarded){node.remaining=remaining;node.depleted=false;}

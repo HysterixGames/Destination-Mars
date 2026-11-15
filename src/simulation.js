@@ -118,7 +118,7 @@ class Simulation {
         for (const b of buildings) this.state.entities[b.id] ??= SimulationLogistics.emptyContainer();
         this.networks = SimulationLogistics.buildNetworks(buildings, connections);
         this.lastPower = {};
-        this.greenhouses = buildings.filter(b => b.type === 'greenhouse');
+        this.lastRates = {};
         this.fleet?.invalidate();
     }
     capacity(building) { return SimulationLogistics.resourceCapacity(building); }
@@ -332,9 +332,10 @@ class Simulation {
         const panelDamage=[...panels].filter(([id,h])=>(this.state.entities[id]?.health??100)<h).length;
         const robotDamage=this.state.robots.filter(r=>(r.health??100)<(robots.get(r.id)??100)&&r.health!==0).length;
         const destroyed=this.state.robots.filter(r=>r.health===0&&(robots.get(r.id)??0)>0).length;
+        const incomplete=interrupted||this.state.ticks-start<steps;
         const occurred=this.state.hazards.sequence>eventBefore||!!(this.state.hazards.event?.started)||panelDamage+robotDamage+destroyed>0;
         return { elapsedSteps: this.state.ticks - start, survived: !this.isDead(), interrupted,
-            morning:{panelDamage,robotDamage,destroyed,missed:!forecast.risk&&occurred,falseAlarm:forecast.risk&&!occurred,occurred} };
+            morning:{panelDamage,robotDamage,destroyed,missed:!forecast.risk&&occurred,falseAlarm:forecast.risk&&!occurred&&!incomplete,incomplete,occurred} };
     }
     canAfford(type, inventory = this.state.items) { const cost = this.config.costs[type]; return !!cost && ['regolith', 'sulfur'].every(key => (inventory[key] ?? 0) >= (cost[key] ?? 0)); }
     demolitionQuote(kind, column, row, position) {
@@ -440,7 +441,7 @@ class Simulation {
             networkEnergyCapacity: energy.reduce((sum, id) => sum + SimulationLogistics.resourceCapacity(this.byId.get(id)).energyMilli / 1000, 0),
             networkOxygen: this.total(gas, 'oxygenMilli') / 1000,
             networkOxygenCapacity: gas.reduce((sum, id) => sum + SimulationLogistics.resourceCapacity(this.byId.get(id)).oxygenMilli / 1000, 0),
-            powered: this.total(energy, 'energyMilli') > 0 || this.clock().daylight && energy.some(id => this.byId.get(id).type === 'solar' && this.byId.get(id).enabled !== false),
+            powered: this.total(energy, 'energyMilli') > 0 || this.clock().daylight && energy.some(id => this.byId.get(id).type === 'solar' && this.byId.get(id).enabled !== false && (this.state.entities[id].health??100)>0),
             progress: this.state.entities[id].growth / this.config.greenhouseCycleEnergy,
             rates: { ...(this.lastRates?.[id] ?? { power: 0, oxygen: 0, limited: false }) } };
     }

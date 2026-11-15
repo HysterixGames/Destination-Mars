@@ -89,3 +89,23 @@ function depositSize(node){return node.size??1;}
 function depositDistance(node,x,y){const s=depositSize(node);return Math.hypot(x-Math.max(node.column,Math.min(x,node.column+s)),y-Math.max(node.row,Math.min(y,node.row+s)));}
 function chooseDepositSize(point,candidates){const cells=new Set(candidates.map(p=>`${p.column},${p.row}`));cells.add(`${point.column},${point.row}`);let size=1+Math.floor(Math.random()*3);while(size>1){let fits=true;for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!cells.has(`${point.column+x},${point.row+y}`))fits=false;if(fits)break;size--;}return size;}
 if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{depositSize,depositDistance,chooseDepositSize});
+
+function rectsOverlap(a,b){return a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;}
+function depositBounds(node){return {x:node.column,y:node.row,width:depositSize(node),height:depositSize(node)};}
+function depositIsActive(node){return node.remainingMilli!==undefined?node.remainingMilli>0:!node.depleted;}
+// Used for every cell of a candidate footprint, including old-save upgrades.
+function depositCellAvailable(column,row,{buildings=[],connections=[],nodes=[],iceNodes=[],ignore=null,margin=1}={}){
+    const cell={x:column,y:row,width:1,height:1};
+    for(const b of buildings){
+        const size=resourceCapacity(b),foundation={x:b.column-1,y:b.row-1,width:size.width+2,height:size.height+2};
+        if(rectsOverlap(cell,foundation)||rectsOverlap(cell,buildingGroundBounds(b,1,1)))return false;
+    }
+    if(connections.some(l=>l.column===column&&l.row===row))return false;
+    return ![...nodes,...iceNodes].some(n=>n!==ignore&&depositIsActive(n)&&rectsOverlap(cell,
+        {x:n.column-margin,y:n.row-margin,width:depositSize(n)+margin*2,height:depositSize(n)+margin*2}));
+}
+function depositGroundBounds(node,tileWidth=32,tileHeight=32){
+    const size=depositSize(node);
+    return {x:(node.column+size*0.13)*tileWidth,y:(node.row+size*0.53)*tileHeight,width:size*0.74*tileWidth,height:size*0.42*tileHeight};
+}
+if(typeof module!=='undefined'&&module.exports)Object.assign(module.exports,{rectsOverlap,depositBounds,depositIsActive,depositCellAvailable,depositGroundBounds});

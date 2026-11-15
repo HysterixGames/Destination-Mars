@@ -1,4 +1,4 @@
-const RobotDeposits=typeof module!=='undefined'&&module.exports?require('./networks.js'):{depositDistance,chooseDepositSize};
+const RobotDeposits=typeof module!=='undefined'&&module.exports?require('./networks.js'):{depositDistance,chooseDepositSize,depositCellAvailable};
 const RobotGround = typeof module !== 'undefined' && module.exports ? require('./networks.js').buildingGroundBounds : buildingGroundBounds;
 // Autonomous excavation is fixed-step simulation, independent of Phaser and DOM.
 const EXCAVATOR_CONFIG = {
@@ -218,10 +218,9 @@ class ExcavatorFleet {
             for (let y = top; y < top + this.env.zoneHeight; y++) for (let x = left; x < left + this.env.zoneWidth; x++) {
                 if (bounds && (x + 0.5 < bounds.left || x + 0.5 > bounds.right || y + 0.5 < bounds.top || y + 0.5 > bounds.bottom)) continue;
                 if (!this.free(x, y) || links.has(this.key(x, y))) continue;
-                if (this.env.iceNodes?.some(n => n.remainingMilli > 0 && RobotDeposits.depositDistance(n,x+0.5,y+0.5)<2)) continue;
-                if (this.env.player && Math.hypot(x + 0.5 - this.env.player.x, y + 0.5 - this.env.player.y) < 2) continue;
-                if (this.sim.buildings.some(b => { const size = this.sim.capacity(b); return x >= b.column - 1 && x <= b.column + size.width && y >= b.row - 1 && y <= b.row + size.height; })) continue;
-                if (field.nodes.some(other => other !== node && (other.column === x && other.row === y || !other.depleted && RobotDeposits.depositDistance(other,x+0.5,y+0.5)<3))) continue;
+                if(this.env.player&&Math.hypot(x+0.5-this.env.player.x,y+0.5-this.env.player.y)<2)continue;
+                if(!RobotDeposits.depositCellAvailable(x,y,{buildings:this.sim.buildings,connections:this.sim.connections,
+                    nodes:field.nodes,iceNodes:this.env.iceNodes??[],ignore:node}))continue;
                 candidates.push({ column: x, row: y });
             }
             if (!candidates.length) continue;

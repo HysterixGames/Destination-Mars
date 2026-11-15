@@ -223,7 +223,7 @@ class Tutorial {
         else if (target === 'deposit') {
             const nodes = scene.collection.nodes.filter(n => !n.depleted && n.zoneX === scene.zone.x && n.zoneY === scene.zone.y);
             nodes.sort((a, b) => scene.collection.distance(a) - scene.collection.distance(b));
-            points = nodes.slice(0, 1).map(n => ({ ...n, width: 1, height: 1 }));
+            points = nodes.slice(0, 1).map(n => ({ ...n, width: depositSize(n), height: depositSize(n) }));
         } else points = scene.state.buildings.filter(b => (target === 'networks' ? ['base', 'lander', 'solar', 'oxygenGenerator'].includes(b.type) : b.type === target))
             .map(b => ({ ...b, width: LOGISTICS[b.type].width, height: LOGISTICS[b.type].height }));
         const key = JSON.stringify(points);

@@ -28,7 +28,6 @@ class MarsScene extends Phaser.Scene {
         this.load.image('ice-deposits','assets/terrain/ice-deposits-sheet.png');
         this.load.image('excavator-sheet', 'assets/vehicles/excavator-sheet.png');
         this.load.image('landing-flame', 'assets/effects/thruster-flame.png');
-        this.load.image('network-ports', 'assets/effects/network-ports-sheet.png');
         this.load.spritesheet('construction-buildings', 'assets/buildings/buildings-sheet.png', {
             frameWidth: 128, frameHeight: 128
         });
@@ -61,6 +60,7 @@ class MarsScene extends Phaser.Scene {
         this.sourceMap = source;
         const saved = loadGame();
         this.persistenceBlocked = saved.status === 'invalid';
+        this.saveWriteBlocked=!!saved.writeBlocked&&!this.startFresh;
         this.pauseMenu = new PauseMenu(this);
         if (this.startFresh) this.persistenceBlocked = false;
         if (this.persistenceBlocked) {
@@ -188,6 +188,10 @@ class MarsScene extends Phaser.Scene {
         this.construction = null;
         this.inventory = null;
         this.collection = null;
+        this.devMode = null;
+        this.hazardView = null;
+        this.buildingBodies = null;
+        this.saveWriteBlocked = false;
         this.equipment = null;
         this.excavatorView = null;
         this.iceField = null;
@@ -267,7 +271,8 @@ class MarsScene extends Phaser.Scene {
     }
 
     persist() {
-        if (!this.player || this.persistenceBlocked) return;
+        if (!this.player || this.persistenceBlocked) return false;
+        if(this.saveWriteBlocked){I18n.setText(this.saveStatus,'backupUnavailable');return false;}
         this.state.simulation = this.simulation.serialize();
         // The state remains the last stable position throughout a transition.
         if (!this.transitioning) {
@@ -278,7 +283,9 @@ class MarsScene extends Phaser.Scene {
                 facing: this.facing
             };
         }
-        I18n.setText(this.saveStatus, saveGame(this.state) ? 'saved' : 'unsaved');
+        const saved=saveGame(this.state);
+        I18n.setText(this.saveStatus,saved?'saved':'unsaved');
+        return saved;
     }
 
     changeZone(dx, dy) {
@@ -431,6 +438,7 @@ class MarsScene extends Phaser.Scene {
     }
 
     update(time, delta) {
+        if(!this.player||!this.simulation)return;
         if(this.player)this.player.setDepth(worldDepth(this.player.y));
         this.devMode?.updateCollisions();
         if (this.gameOver) return;
@@ -464,7 +472,6 @@ class MarsScene extends Phaser.Scene {
         this.hazardView?.update();
         this.equipment?.update();
         this.excavatorView?.update(delta);
-        this.collection?.regenerate();
         if (!this.player || this.transitioning || this.equipment?.isOpen) return;
         if (this.construction?.mode) return;
         const x = Number(this.cursors.right.isDown || this.keys.D.isDown)

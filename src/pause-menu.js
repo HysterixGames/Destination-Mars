@@ -65,13 +65,14 @@ class PauseMenu {
     }
 
     close() {
-        if (!this.dialog.open) return;
+        if (!this.dialog.open || !this.scene.player || !this.scene.simulation || this.scene.persistenceBlocked) return;
         this.dialog.close();
         this.restoreHUD();
         this.resumeWorld();
     }
 
     resumeWorld() {
+        if(!this.scene.player||!this.scene.simulation||this.scene.persistenceBlocked)return;
         this.scene.input.keyboard.resetKeys();
         this.scene.input.keyboard.enabled = true;
         this.scene.scene.resume();

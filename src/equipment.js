@@ -40,8 +40,6 @@ class EquipmentSystem {
             scene.persist();
         };
         this.onClose = () => this.close();
-        this.onConnectTouching = () => { if (this.isOpen) scene.construction.connectTouching(this.selected); };
-        document.getElementById('connect-touching').addEventListener('click', this.onConnectTouching);
         this.onRefill = () => {
             if (!this.isOpen) return;
             if (scene.simulation.refilling) scene.simulation.cancelRefill();
@@ -79,7 +77,6 @@ class EquipmentSystem {
                     { duration: 350, fill: 'forwards' }).finished;
                 if (scene.simulation.fleet) scene.simulation.fleet.env.activeDeposit = scene.collection.active;
                 result = scene.simulation.skipNight(baseId, this.playerPosition());
-                scene.collection?.regenerate();
                 scene.collection?.syncVisuals();
                 scene.iceField?.refresh();
                 scene.excavatorView?.update(0, true);
@@ -99,12 +96,12 @@ class EquipmentSystem {
             }
             if(result?.survived&&result.morning){
                 const m=result.morning;
-                I18n.setText(document.getElementById('morning-warning'),m.missed?'forecast.missed':m.falseAlarm?'forecast.falseAlarm':m.occurred?'forecast.occurred':'forecast.calm');
+                I18n.setText(document.getElementById('morning-warning'),m.missed?'forecast.missed':m.incomplete?m.occurred?'forecast.interruptedEvent':'forecast.interrupted':m.falseAlarm?'forecast.falseAlarm':m.occurred?'forecast.occurred':'forecast.calm');
                 I18n.setText(document.getElementById('morning-damage'),'forecast.damage',{panels:I18n.number(m.panelDamage),robots:I18n.number(m.robotDamage),destroyed:I18n.number(m.destroyed)});
                 scene.pauseMenu.pauseWorld();this.morningDialog.showModal();document.getElementById('morning-close').focus();
             }
             if (result && !result.survived) scene.endMission();
-            else if (result?.interrupted) {
+            else if (result?.interrupted && !result.morning) {
                 this.open(scene.state.buildings.find(b => b.id === baseId));
                 I18n.setText(document.getElementById('transfer-message'), 'sleepInterrupted');
             }
@@ -135,7 +132,6 @@ class EquipmentSystem {
             this.sleep.removeEventListener('click', this.onSleep);
             this.refill.removeEventListener('click', this.onRefill);
             this.waterRefill.removeEventListener('click', this.onWaterRefill);
-            document.getElementById('connect-touching').removeEventListener('click', this.onConnectTouching);
             document.getElementById('dismiss-logistics-notice').removeEventListener('click', this.onDismissNotice);
             document.getElementById('close-equipment').removeEventListener('click', this.onClose);
         });
@@ -209,12 +205,6 @@ class EquipmentSystem {
         this.toggle.setAttribute('aria-pressed', String(building.enabled !== false));
         this.priority.value = snapshot.powerPriority;
         const local = this.scene.simulation.getBuildingSnapshot(building.id);
-        const touching = this.scene.construction.touchingCablePlan(building);
-        const connect = document.getElementById('connect-touching');
-        const connectionCost = touching.length * this.scene.simulation.config.costs.cable.regolith;
-        connect.hidden = !touching.length;
-        connect.disabled = this.scene.inventory.get('regolith') < connectionCost;
-        I18n.setText(connect, 'connectTouching', { cost: I18n.number(connectionCost) });
         const number = v => I18n.number(v);
         const powerNode = document.getElementById('equipment-power');
         powerNode.hidden = !local.power;

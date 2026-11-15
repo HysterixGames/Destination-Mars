@@ -52,3 +52,7 @@ the astronaut, red for buildings. It uses world-space graphics so camera zoom an
 screen transitions apply naturally, including enlarged building art with smaller
 foundations. Toggling works while the developer dialog pauses the scene. This is
 visual only, has no effect on physics and is not saved in missions.
+
+Deposit restoration preserves active footprints. A depleted record whose old
+location is now occupied by another deposit, a building or a connection is skipped
+rather than creating an overlapping, invalid save.

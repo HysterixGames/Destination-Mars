@@ -1,4 +1,4 @@
-const DEV_LOGISTICS = typeof module !== 'undefined' && module.exports ? require('./networks.js') : { LOGISTICS };
+const DEV_LOGISTICS = typeof module !== 'undefined' && module.exports ? require('./networks.js') : { LOGISTICS, depositBounds, depositIsActive, rectsOverlap, buildingGroundBounds, resourceCapacity };
 // Explicit test operations on canonical simulation state. No Phaser dependency.
 const DevTools = {
     target(sim,id) {
@@ -40,6 +40,21 @@ const DevTools = {
     },
     stopHazard(sim){sim.state.hazards.event=null;sim.state.hazards.last=null;sim.state.hazards.nextStart=sim.state.ticks+sim.hazards.config.interval;},
     repairAll(sim){for(const stock of Object.values(sim.state.entities))stock.health=100;for(const r of sim.state.robots)r.health=100;sim.lastPower={};},
+    restoreDeposits(sim) {
+        const env=sim.fleet?.env;if(!env)return false;
+        const nodes=[...env.nodes,...(env.iceNodes??[])],g=DEV_LOGISTICS;
+        for(const node of nodes){
+            const area=g.depositBounds(node);
+            // A depleted record may now share space with a newer deposit or building.
+            if(!g.depositIsActive(node)&&(
+                nodes.some(other=>other!==node&&g.depositIsActive(other)&&g.rectsOverlap(area,g.depositBounds(other)))||
+                sim.buildings.some(b=>g.rectsOverlap(area,g.buildingGroundBounds(b,1,1))||g.rectsOverlap(area,{x:b.column,y:b.row,width:g.resourceCapacity(b).width,height:g.resourceCapacity(b).height}))||
+                sim.connections.some(c=>g.rectsOverlap(area,{x:c.column,y:c.row,width:1,height:1}))))continue;
+            if(node.remainingMilli!==undefined)node.remainingMilli=sim.config.initialIceMilli*area.width**2;
+            else{node.depleted=false;node.remaining=sim.config.excavator.regolithYield*area.width**2;}
+        }
+        sim.fleet.invalidate();return true;
+    },
     spawnRobot(sim,homeId){
         const home=sim.byId.get(homeId);if(!home||home.type!=='storage'||!sim.fleet)return false;
         const previous=sim.state.items.regolith,paused=sim.paused;

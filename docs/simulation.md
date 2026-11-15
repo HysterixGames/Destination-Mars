@@ -55,7 +55,8 @@ through camera-cropped margins to the logical zone boundary; every new segment
 is charged and the complete price appears before confirmation. No hidden/free
 connection is created. Cancelling further placement never refunds placed segments.
 Topology is rebuilt on construction/load, not every frame. Offscreen machinery
-continues operating. There is no demolition or portable electrical storage yet.
+continues operating. Demolition discards cables/pipes and refunds floor(two thirds) of building costs;
+occupied item containers must be emptied first. See [demolition](demolition.md).
 
 Each step uses solar output first, then individual connected batteries. Excess
 solar charges available batteries or is curtailed. At night solar produces zero.
@@ -69,7 +70,7 @@ free, preserving growth. Turning a machine off preserves its stocks and progress
 ## Astronaut, recharge and sleep
 
 Only suit oxygen supports an exploring astronaut (0.25 UO/step). Nearby tanks never
-refill it automatically. E at a base offers a transfer of up to 4 UO/step from
+refill it automatically. E at a base, lander or oxygen generator offers a transfer of up to 4 UO/step from
 connected tanks; breathing continues, so net gain is at most 3.75 UO/step.
 Closing controls, movement input, losing range, pause, inventory, depletion or a
 full suit stops recharge. Returning/reloading never resumes a transfer silently.
@@ -81,7 +82,8 @@ that supplies food resets grace. These are deliberately uncalibrated game timing
 At night a nearby base can skip to dawn with a black fade. Its connected reserves
 supply 0.25 UO and 0.2 UE per step. The suit remains unchanged while cabin support
 works, but carried food is still consumed. A support shortage interrupts sleep at
-that step and switches back to the suit. Starvation/oxygen failure takes priority.
+that step without debiting suit oxygen. Normal suit breathing resumes awake;
+food/thirst failure can still end the mission during sleep.
 Pause, hidden tabs and offline time do not advance simulation; sleep does.
 
 ## Interfaces and save format
@@ -136,13 +138,12 @@ is included in network consumption/demand after life-support and crop allocation
 
 ## Water extraction and storage
 
-`src/ice.js` generates two finite ice deposits per screen (12 total), using all
-three supplied ice textures. Positions, variants and remaining integer ice units
-are saved; older worlds generate them once. Each initially contains 200 UW.
+`src/ice.js` generates two finite ice deposits per screen (12 total), using three variants and three size rows from the active pixel-art atlas. Positions, variants and remaining integer ice units
+are saved; older worlds generate them once. Each initially contains 200 × size² UW.
 Water units and extraction ratios are gameplay abstractions, not physical claims.
 
 Build a pump orthogonally adjacent to ice and connect electricity. It consumes
-up to 1 UE/s to extract 1 UW/s after oxygen/crop allocation and before robot
+up to 1 UE/s to extract 1 UW/s before oxygen/crop allocation and robot
 charging. Output is limited by power, remaining ice and connected water capacity;
 full tanks and exhausted deposits use no energy. Blue `waterPipe` topology is
 independent of red oxygen pipes and yellow cables, including direct adjacency.
@@ -158,7 +159,7 @@ starts before mission failure; replenishing water clears it. Pausing freezes bot
 New astronauts have a full flask; existing saves retain their water and start with
 the full grace period. Dehydration progress is saved. Immortality prevents death.
 These are accelerated gameplay values, not human physiological measurements.
-Crops and oxygen production do not consume water yet.
+Crops do not consume water in the current model; electrolysis does.
 
 Targeted checks: `node --test tests/water.test.cjs tests/equipment.test.cjs
  tests/food.test.cjs tests/tutorial.test.cjs`.
@@ -175,7 +176,7 @@ empty water reserves stop production, partial supplies limit it, and full oxygen
 storage consumes neither input. Shared generators cannot debit the same water
 more than once. Existing reserves default to zero water without resetting saves.
 The flask is not used as a machine supply. Pump output becomes available to the
-generator on the next fixed step with the existing consumer ordering.
+generator during the same fixed step.
 
 `generatorWaterPerOxygenMilli` configures the game ratio (default 1000: 1 UW/UO).
 These fictional units are not kilograms or litres and the ratio is not a physical
@@ -197,3 +198,11 @@ to 1 UO/s without stored water. A zero connected water quantity can be normal wh
 machines immediately consume all extracted water. Pump status distinguishes off,
 no adjacent ice, exhausted ice, full reserves, no power, ready, paused and working.
 The displayed source prefers an active adjacent deposit over an exhausted neighbour.
+
+## Safe persistence in 1.3
+
+Validation and storage failures return false without replacing the existing save.
+If a required migration backup cannot be written, valid data remains playable,
+but saving is blocked with a translated warning to protect the original. Fix
+browser storage and reload to retry the backup. V1 clock migration schedules
+future hazards relative to the restored clock, respecting the protected sols.

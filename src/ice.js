@@ -11,9 +11,11 @@ function addDepositFrame(texture,name,x,y,width,height){
 
 function attachDepositBody(scene,sprite,node){
     scene.physics.add.existing(sprite,true);scene.buildingBodies.add(sprite);sprite.body.updateFromGameObject();
-    const size=depositSize(node),w=size*scene.state.tileWidth,h=size*scene.state.tileHeight;
+    const ground=depositGroundBounds(node,scene.state.tileWidth,scene.state.tileHeight);
     const left=sprite.body.position.x,top=sprite.body.position.y;
-    sprite.body.setSize(w*0.74,h*0.42,false);sprite.body.setOffset(node.column*scene.state.tileWidth+w*0.13-left,node.row*scene.state.tileHeight+h*0.53-top);
+    sprite.body.setSize(ground.width,ground.height,false);sprite.body.setOffset(ground.x-left,ground.y-top);
+    scene.simulation.fleet?.invalidate();
+    sprite.once('destroy',()=>scene.simulation.fleet?.invalidate());
     return sprite;
 }
 function setDepositVisible(scene,sprite,visible){
@@ -31,9 +33,7 @@ function upgradeDepositSizes(nodes,scene,kind){
         const points=[];
         for(let y=node.row;y<node.row+3;y++)for(let x=node.column;x<node.column+3;x++){
             if(x>=(zone.x+1)*state.zoneWidth||y>=(zone.y+1)*state.zoneHeight||(x+1)*state.tileWidth>bounds.right|| (y+1)*state.tileHeight>bounds.bottom)continue;
-            if(all.some(other=>other!==node&&depositDistance(other,x+0.5,y+0.5)<0.6))continue;
-            if(state.connections.some(l=>l.column===x&&l.row===y))continue;
-            if(state.buildings.some(b=>{const d=BUILDING_TYPES[b.type];return x>=b.column-1&&x<b.column+d.width+1&&y>=b.row-1&&y<b.row+d.height+1;}))continue;
+            if(!depositCellAvailable(x,y,{buildings:state.buildings,connections:state.connections,nodes:all,ignore:node}))continue;
             points.push({column:x,row:y});
         }
         node.size=chooseDepositSize(node,points);
@@ -47,13 +47,14 @@ function validateIce(saved, state) {
     const positions = new Set();
     if (!saved || saved.version !== 1 || !Array.isArray(saved.nodes) || saved.nodes.length > 12) throw new Error('Invalid ice field');
     for (const n of saved.nodes) {
+        if(!n)throw new Error('Invalid ice deposit');
         const size=depositSize(n);
-        const key = `${n.column},${n.row}`;
         if (!Number.isInteger(size)||size<1||size>3||!Number.isInteger(n.column) || n.column < 0 || n.column+size > state.zoneWidth * 3 ||
             !Number.isInteger(n.row) || n.row < 0 || n.row+size > state.zoneHeight * 2 ||
             ![1, 2, 3].includes(n.variant) || !Number.isSafeInteger(n.remainingMilli) || n.remainingMilli < 0 ||
-            n.remainingMilli > SIMULATION_CONFIG.initialIceMilli*size*size || positions.has(key)) throw new Error('Invalid ice deposit');
+            n.remainingMilli > SIMULATION_CONFIG.initialIceMilli*size*size) throw new Error('Invalid ice deposit');
         if(Math.floor(n.column/state.zoneWidth)!==Math.floor((n.column+size-1)/state.zoneWidth)||Math.floor(n.row/state.zoneHeight)!==Math.floor((n.row+size-1)/state.zoneHeight))throw new Error('Ice crosses zone');
+        if(n.remainingMilli===0)continue;
         for(let y=n.row;y<n.row+size;y++)for(let x=n.column;x<n.column+size;x++){const cell=`${x},${y}`;if(positions.has(cell))throw new Error('Overlapping ice');positions.add(cell);}
     }
     return saved;
@@ -86,9 +87,8 @@ class IceField {
                 if (px < bounds.left + state.tileWidth * 2 || px > bounds.right - state.tileWidth * 2 ||
                     py < bounds.top + state.tileHeight * 2 || py > bounds.bottom - state.tileHeight * 2 ||
                     Math.hypot(px - scene.player.x, py - scene.player.y) < state.tileWidth * 3) continue;
-                if (state.buildings.some(b => { const d = BUILDING_TYPES[b.type]; return column >= b.column - 2 && column <= b.column + d.width + 1 && row >= b.row - 2 && row <= b.row + d.height + 1; }) ||
-                    state.connections.some(l => Math.abs(l.column - column) + Math.abs(l.row - row) <= 1) ||
-                    state.collection?.nodes.some(n => !n.depleted && Math.hypot(n.column - column, n.row - row) < 3)) continue;
+                if(!depositCellAvailable(column,row,{buildings:state.buildings,connections:state.connections,
+                    nodes:state.collection?.nodes??[],iceNodes:nodes}))continue;
                 points.push({ column, row });
             }
             for (let i = 0; i < 2 && points.length; i++) {

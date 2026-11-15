@@ -49,8 +49,8 @@ class TitleScene extends Phaser.Scene {
         const continueButton = document.getElementById('title-continue');
         continueButton.hidden = saved.status !== 'loaded';
         const warning = document.getElementById('title-save-warning');
-        warning.hidden = !['invalid', 'unavailable'].includes(saved.status);
-        if (!warning.hidden) I18n.setText(warning, saved.status === 'invalid' ? 'titleInvalidSave' : 'titleStorageUnavailable');
+        warning.hidden = !saved.writeBlocked&&!['invalid', 'unavailable'].includes(saved.status);
+        if (!warning.hidden) I18n.setText(warning, saved.writeBlocked?'backupUnavailable':saved.status === 'invalid' ? 'titleInvalidSave' : 'titleStorageUnavailable');
         this.onNew = () => {
             if (this.phase !== 'title') return;
             if (['loaded', 'invalid'].includes(saved.status) && !window.confirm(I18n.t('replaceConfirm'))) return;

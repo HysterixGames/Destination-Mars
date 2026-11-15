@@ -1,7 +1,7 @@
 # Destination Mars project conventions
 
 - Layout: JavaScript lives in `src/`, CSS in `styles/`, technical documentation in `docs/`. Keep `index.html` and the browser fallback `favicon.ico` at the root.
-- Asset names use lowercase English kebab-case; categories and the old-to-new rename map are documented in `assets/README.md`. Preserve unused team artwork in `assets/source/` rather than deleting it during routine organization.
+- Asset names use lowercase English kebab-case; categories and the old-to-new rename map are documented in `assets/README.md`. Keep only runtime assets in the working tree; pre-1.3 source studies are preserved in earlier Git tags. Do not delete new team artwork without authorization.
 - Runtime asset URLs are relative to `index.html`; CSS asset URLs are relative to `styles/game.css`. Preserve texture keys and saved type IDs when renaming files.
 
 - Game titles: English `Destination Mars`, French `Objectif Mars`, Spanish `Objetivo: Marte`. Use the `gameTitle` translation key. Keep existing save keys unchanged for compatibility.

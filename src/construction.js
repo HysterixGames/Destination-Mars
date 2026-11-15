@@ -25,18 +25,6 @@ const BUILDING_TYPES = {
 
 // Temporary code-drawn textures; replace with artist-provided PNGs when available.
 function createBuildingPlaceholders(scene) {
-    for (let direction = 0; direction < 4; direction++) {
-        if (scene.textures.exists(`water-port-${direction}`)) continue;
-        const g = scene.make.graphics({ x: 0, y: 0, add: false });
-        const [dx, dy] = [[0, -1], [1, 0], [0, 1], [-1, 0]][direction];
-        g.fillStyle(0x29455f).fillRect(Math.min(6, 6 + dx * 6), Math.min(6, 6 + dy * 6), 4 + Math.abs(dx * 6), 4 + Math.abs(dy * 6));
-        g.fillStyle(0x3d81bd).fillRect(Math.min(7, 7 + dx * 6), Math.min(7, 7 + dy * 6), 2 + Math.abs(dx * 6), 2 + Math.abs(dy * 6));
-        g.fillStyle(0x172635).fillRect(3, 3, 10, 10);
-        g.fillStyle(0x8d9da7).fillRect(4, 4, 8, 8);
-        g.fillStyle(0x3d81bd).fillRect(7, 5, 2, 2).fillRect(6, 7, 4, 4);
-        g.generateTexture(`water-port-${direction}`, 16, 16); g.destroy();
-    }
-
     for (const [type, definition] of Object.entries(BUILDING_TYPES)) {
         if (definition.frame !== undefined || definition.image || scene.textures.exists(definition.texture)) continue;
         const g = scene.make.graphics({ x: 0, y: 0, add: false });
@@ -53,17 +41,9 @@ function createBuildingPlaceholders(scene) {
             g.fillStyle(0x8d9da7).fillRect(8, 4, 16, 24);
             g.fillStyle(0x3d81bd).fillRect(10, 9, 12, 15);
             g.fillStyle(0xb3e5f2).fillRect(12, 11, 2, 10);
-        } else if (['battery', 'oxygenTank', 'recovery'].includes(type)) {
-            g.fillStyle(type === 'battery' ? 0xe6b74a : type === 'oxygenTank' ? 0x80d9df : 0xc88a54).fillRect(5, 5, 22, 22);
+        } else if (type === 'recovery') {
+            g.fillStyle(0xc88a54).fillRect(5, 5, 22, 22);
             g.fillStyle(0x172635).fillRect(9, 13, 14, 4);
-            if (type === 'battery') g.fillRect(14, 8, 4, 14);
-        } else if (type === 'solar') {
-            g.fillStyle(0x9aabb7).fillRect(2, 3, 28, 24);
-            g.fillStyle(0x315f8c).fillRect(4, 5, 24, 20);
-            g.lineStyle(1, 0x84b7cf);
-            for (const x of [12, 20]) g.lineBetween(x, 5, x, 25);
-            g.lineBetween(4, 15, 28, 15);
-            g.fillStyle(0x9aabb7).fillRect(6, 28, 4, 4).fillRect(22, 28, 4, 4);
         } else {
             g.fillStyle(0x9aabb7).fillRect(5, 3, 22, 27);
             g.fillStyle(0xe4e9e4).fillRect(7, 5, 18, 4);
@@ -304,6 +284,7 @@ class ConstructionSystem {
             const ground=buildingGroundBounds({type:this.type,column:this.column,row:this.row},scene.state.tileWidth,scene.state.tileHeight);
             const intersects=(a,b)=>a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y;
             if(scene.state.buildings.some(b=>intersects(ground,buildingGroundBounds(b,scene.state.tileWidth,scene.state.tileHeight))))return I18n.t('occupied');
+            if([...(scene.state.collection?.nodes??[]),...(scene.state.ice?.nodes??[])].some(n=>depositIsActive(n)&&intersects(ground,depositGroundBounds(n,scene.state.tileWidth,scene.state.tileHeight))))return I18n.t('depositOccupied');
             if(intersects(ground,{x:scene.player.body.x,y:scene.player.body.y,width:scene.player.body.width,height:scene.player.body.height}))return I18n.t('astronautSpace');
         }
         if (!definition.connection && scene.state.buildings.some(building => {
@@ -463,36 +444,6 @@ class ConstructionSystem {
                     sprite.displayHeight * definition.visualScale).setDepth(sprite.depth);
             sprite.setData('visual',visual);sprite.once('destroy',()=>visual.destroy());
         }
-    }
-
-    touchingCablePlan(building) {
-        const state = this.scene.state, compatible = b => ['base', 'storage', 'solar', 'oxygenGenerator', 'greenhouse', 'battery', 'waterPump'].includes(b.type) || resourceCapacity(b).energyMilli > 0;
-        if (!compatible(building)) return [];
-        const size = BUILDING_TYPES[building.type], tiles = new Map();
-        for (const other of state.buildings) {
-            if (other === building || !compatible(other) || this.scene.simulation.group(building.id, 'cable').includes(other.id)) continue;
-            const target = BUILDING_TYPES[other.type];
-            for (let row = building.row; row < building.row + size.height; row++) for (let column = building.column; column < building.column + size.width; column++) {
-                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                    const x = column + dx, y = row + dy;
-                    if (x < other.column || x >= other.column + target.width || y < other.row || y >= other.row + target.height) continue;
-                    for (const point of [{ column, row }, { column: x, row: y }]) tiles.set(`${point.column},${point.row}`, { type: 'cable', ...point });
-                }
-            }
-        }
-        return [...tiles.values()].filter(tile => !state.connections.some(c => c.type === 'cable' && c.column === tile.column && c.row === tile.row));
-    }
-
-    connectTouching(building) {
-        if (this.scene.gameOver || this.scene.scene.isPaused() || !this.scene.simulation.inRange(building.id, this.scene.equipment.playerPosition())) return false;
-        const tiles = this.touchingCablePlan(building), cost = tiles.length * this.scene.simulation.config.costs.cable.regolith;
-        if (!tiles.length || this.scene.inventory.get('regolith') < cost) return false;
-        this.scene.inventory.items.regolith -= cost;
-        if (!this.scene.inventory.items.regolith) delete this.scene.inventory.items.regolith;
-        this.scene.state.connections.push(...tiles);
-        this.scene.simulation.setWorld(this.scene.state.buildings, this.scene.state.connections);
-        this.renderConnections(); this.scene.inventory.changed(); this.scene.updateSimulationHUD();
-        return true;
     }
 
     renderConnections() {

@@ -14,7 +14,7 @@ function ensureVolcanoes(scene) {
                 const overlaps = (x, y, w, h) => column < x + w + 1 && column + 3 > x && row < y + h + 1 && row + 3 > y;
                 if (state.buildings.some(b => overlaps(b.column, b.row, BUILDING_TYPES[b.type].width, BUILDING_TYPES[b.type].height)) ||
                     state.connections.some(l => overlaps(l.column, l.row, 1, 1)) ||
-                    state.collection?.nodes.some(n => !n.depleted && overlaps(n.column, n.row, 1, 1))) continue;
+                    [...(state.collection?.nodes??[]),...(state.ice?.nodes??[])].some(n=>depositIsActive(n)&&overlaps(n.column,n.row,depositSize(n),depositSize(n)))) continue;
                 candidates.push({ column, row });
             }
         }

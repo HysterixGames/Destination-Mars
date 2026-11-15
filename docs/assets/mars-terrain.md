@@ -13,7 +13,7 @@ sampling and palette reduction keep it crisp. Original non-background crater pix
 are preserved exactly. Runtime separates crater art from these ground colors before
 scaling, so dust stays the same pixel size and no rectangular patches are overlaid.
 Terrain is traversable; building collisions remain independent.
-Runtime images are categorized under assets/; unused studies and exports are preserved under assets/source/.
+Runtime images are categorized under assets/; unused studies and exports remain available in Git tags up to v1.2.1.
 
 ## Dust generation prompt
 

@@ -98,9 +98,14 @@ function loadGame() {
     try {
         const original = JSON.parse(raw);
         const state = validateGame(original);
-        if (original.version === 2 && materialCount(original.simulation?.items ?? {}) > LOGISTICS.player.materials) localStorage.setItem(`${SAVE_KEY}.backup-backpack-capacity`, raw);
-        if (original.version === 1) localStorage.setItem(`${SAVE_KEY}.backup-v1`, raw);
-        if (state.capacityMigration === 1 && original.capacityMigration !== 1) localStorage.setItem(`${SAVE_KEY}.backup-storage-capacity`, raw);
+        try {
+            if (original.version === 2 && materialCount(original.simulation?.items ?? {}) > LOGISTICS.player.materials) localStorage.setItem(`${SAVE_KEY}.backup-backpack-capacity`, raw);
+            if (original.version === 1) localStorage.setItem(`${SAVE_KEY}.backup-v1`, raw);
+            if (state.capacityMigration === 1 && original.capacityMigration !== 1) localStorage.setItem(`${SAVE_KEY}.backup-storage-capacity`, raw);
+        } catch {
+            // Valid data remains playable, but never overwrite the unbacked-up original.
+            return { status: 'loaded', state, writeBlocked: true };
+        }
         return { status: 'loaded', state };
     } catch {
         return { status: 'invalid' };
@@ -108,9 +113,9 @@ function loadGame() {
 }
 
 function saveGame(state) {
-    validateGame(state);
     try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        const validated = validateGame(state);
+        localStorage.setItem(SAVE_KEY, JSON.stringify(validated));
         return true;
     } catch {
         return false;

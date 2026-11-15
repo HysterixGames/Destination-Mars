@@ -16,3 +16,8 @@ node_modules/
 coverage/
 *.log
 __pycache__/
+
+# Release QA is attached to GitHub releases, not shipped in the game
+/artifacts/
+/playwright-report/
+/test-results/

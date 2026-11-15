@@ -1,114 +1,53 @@
-# Asset catalog
+# Runtime asset catalog
 
-Use lowercase English kebab-case names. Number variants with two digits.
-Runtime paths are relative to index.html; CSS URLs are relative to styles/game.css.
-Texture keys, building IDs and save keys are independent of filenames and are unchanged.
+Names use lowercase English kebab-case. Runtime URLs resolve from `index.html`;
+CSS URLs resolve from `styles/game.css`. Texture keys and saved type IDs remain
+stable independently of filenames. `favicon.ico` stays at the repository root.
 
-## Rename map
-
-| Previous path | Current path |
+| Directory | Active assets |
 | --- | --- |
-| `assets/O2-tank.png` | `assets/buildings/oxygen-tank.png` |
-| `assets/atterisseur.png` | `assets/buildings/lander.png` |
-| `assets/battery.png` | `assets/buildings/battery.png` |
-| `assets/o2gen.png` | `assets/buildings/oxygen-generator.png` |
-| `assets/solar_panel.png` | `assets/buildings/solar-panel.png` |
-| `assets/construction-buildings.png` | `assets/buildings/buildings-sheet.png` |
-| `assets/volcan.png` | `assets/terrain/volcano.png` |
-| `assets/chipico_tileset_4.png` | `assets/terrain/mars-tileset.png` |
-| `assets/spritesheet-8directions.png` | `assets/characters/astronaut-walk-sheet.png` |
-| `assets/btn-plus.png` | `assets/ui/build-button.png` |
-| `assets/favicon-v2.png` | `assets/ui/favicon.png` |
-| `assets/mars-logo.png` | `assets/ui/game-logo.png` |
-| `assets/title-background.png` | `assets/ui/title-background.png` |
-| `assets/landing-flame.png` | `assets/effects/thruster-flame.png` |
-| `assets/network-ports.png` | `assets/effects/network-ports-sheet.png` |
-| `assets/mars-map.json` | `assets/maps/mars-map.json` |
-| `assets/chipico_map_2.json` | `assets/source/maps/chipico-map-02.json` |
-| `assets/chipico_map_3.json` | `assets/source/maps/chipico-map-03.json` |
-| `assets/fusee-tintin.gif` | `assets/source/cinematics/rocket-launch.gif` |
-| `assets/touchdown-cutscene.gif` | `assets/source/cinematics/touchdown.gif` |
-| `assets/panneau solaire.png` | `assets/source/buildings/solar-panel-study.png` |
-| `assets/pelleteuse-1.png` | `assets/source/vehicles/excavator-harvest-01.png` |
-| `assets/pelleteuse-2.png` | `assets/source/vehicles/excavator-harvest-02.png` |
+| buildings | battery, buildings-sheet, lander, oxygen-generator, oxygen-tank, solar-panel, water-pump |
+| characters | astronaut-walk-sheet |
+| effects | hazard-vfx-sheet, thruster-flame |
+| maps | mars-map.json (map/tileset metadata) |
+| terrain | ice-deposits-sheet, mars-tileset, meteorite-01/02/03, regolith-deposit, volcano-v2 |
+| ui | build-button, favicon, game-logo, hysterix-games, hysterix-games-transparent, title-background |
+| vehicles | excavator-sheet |
 
-## Source material
+Procedural water tank, recovery module, network textures, terminals and idle
+astronaut frames are generated in code. There is no separate network-port atlas.
+All listed assets are used by runtime code or HTML/CSS.
 
-`source/` contains existing unused studies, legacy GIFs and exported maps, kept
-for the team rather than loaded by the game. Archived Chipico exports retain their
-original tileset metadata; their original chipico_tileset.png was not present.
-Use assets/maps/mars-map.json for the runtime map geometry.
+## Frame conventions
 
-`favicon.ico` deliberately stays at the project root for browser fallback.
+- `buildings-sheet.png`: three 128×128 frames: storage, greenhouse, round base.
+  Foundations remain 2×2; artwork renders at double scale with shared ground
+  profiles from `src/networks.js`. See [building geometry](../docs/assets/buildings-sheet.md).
+- `astronaut-walk-sheet.png`: 2 columns × 8 directions, 190×255 cells. Idle poses
+  derive from the same sheet. See [character animation](../docs/assets/astronaut-animation.md).
+- `excavator-sheet.png`: 4×4 cells of 32×32, rows South/West/East/North and columns
+  idle/drive A/drive B/collecting, shared ground anchor.
+- `ice-deposits-sheet.png`: variants across 3 columns, sizes across 3 rows; frames
+  are trimmed around artwork at load, preserving aspect ratio and pixel sampling.
+- `hazard-vfx-sheet.png`: 4 columns × 2 rows; solar gusts above, eruption below.
+- `mars-tileset.png`: source ground/craters for the saved procedural landscape.
 
-The active `vehicles/excavator-sheet.png` is a generated 128x128 RGBA atlas:
-4 direction rows (South, West, East, North), 4 action columns (idle, drive A,
-drive B, collecting). Frame cells are 32x32 with a shared ground baseline at y27.
-The original harvest frames and replaced idle sprite are archived in source/vehicles/.
+## Historical rename map
 
-## Ice and water pump import
-
-The Drive archive was extracted and removed after byte-for-byte verification.
-All supplied PNGs are active runtime assets:
-
-| Archive name | Organized path |
+| Original import | Runtime path |
 | --- | --- |
-| `ICE_1.png` | `terrain/ice-01.png` |
-| `ICE_2.png` | `terrain/ice-02.png` |
-| `ICE_3.png` | `terrain/ice-03.png` |
-| `pompe a eau.png` | `buildings/water-pump.png` |
+| O2-tank.png | buildings/oxygen-tank.png |
+| atterisseur.png | buildings/lander.png |
+| o2gen.png | buildings/oxygen-generator.png |
+| solar_panel.png | buildings/solar-panel.png |
+| construction-buildings.png | buildings/buildings-sheet.png |
+| spritesheet-8directions.png | characters/astronaut-walk-sheet.png |
+| chipico_tileset_4.png | terrain/mars-tileset.png |
+| btn-plus.png | ui/build-button.png |
+| mars-logo.png | ui/game-logo.png |
+| landing-flame.png | effects/thruster-flame.png |
+| mars-map.json | maps/mars-map.json |
 
-Water tanks and blue pipe/socket textures are generated by the existing pixel-art
-placeholder renderer in `src/construction.js`; no additional image dependency.
-
-The additional Drive meteorite archive was also extracted and removed. Its three
-unused textures are preserved as `source/terrain/meteorite-01.png` through
-`meteorite-03.png`, ready for a later mechanic.
-
-The three previously archived meteorite images are now runtime assets at
-`terrain/meteorite-01.png`, `terrain/meteorite-02.png`, `terrain/meteorite-03.png`.
-They render meteor-shower effects; the original Drive archive was already extracted
-and removed during the earlier asset import. No new ZIP was present for this feature.
-
-## Animated hazard effects
-
-`effects/hazard-vfx-sheet.png` is a generated transparent 4-column × 2-row atlas.
-Top row: four coarse pixel-art solar-energy gust poses. Bottom row: four volcanic
-lava/smoke eruption poses. Cell boundaries are calculated from the actual image
-dimensions using rounded coordinates. Frames play forward/back at 8–9 fps with
-nearest-neighbor sampling. The volcanic column is anchored to the crater in world
-space; the storm overlays the game area without covering HUD/menus. No damage
-logic or save identifiers are changed. The rejected smoother generation remains
-outside the project in the image-generation output directory.
-
-`terrain/regolith-deposit.png` is an ImageGen-created transparent pixel-art mound
-of rusty Martian dust and pebbles with a small survey marker. It replaces the
-procedural rectangles in `CollectionSystem.draw`, renders at one tile (32×32)
-with nearest-neighbor sampling and follows the existing ground-depth sorting.
-Harvest depletion and periodic regrowth reuse the same visibility/state logic.
-Browser verification confirmed loading, tile size, depletion hiding and regrowth.
-
-`terrain/ice-deposits-sheet.png` is the active ImageGen pixel-art ice atlas:
-3 columns (variants) × 3 rows (small/medium/large). Runtime frames are
-`ice-{size}-{variant}`. Each cell is trimmed around its opaque artwork at load
-and displayed with its original aspect ratio, anchored to the deposit's ground
-edge. The three replaced ICE imports are preserved in `source/terrain/`.
-Regolith uses the same runtime trimming to avoid transparent padding collisions.
-
-`assets/hysterix-games.png` moved to `assets/ui/hysterix-games.png`.
-The unchanged studio logo opens each page load on black, with a 352-ms scale
-pulse inside a short fade-in/hold/fade-out sequence, then reveals the title.
-Enter, Escape, Space or the skip button bypass it. Reduced-motion mode omits
-scaling and fades. Returning to the title during play does not repeat the splash.
-Browser checks verified natural completion, skipping and absence of JS errors.
-
-`terrain/volcano-v2.png` replaces the original low-resolution volcano sprite with
-ImageGen pixel art referenced directly from the original. It retains the broad
-truncated cone, rusty palette, dark crater and transparent background, adding
-rock strata and fissures. The original is preserved at
-`source/terrain/volcano-original.png`. Texture key `volcano`, saved footprints and
-IDs remain unchanged. The ground profile and eruption anchor follow the new art.
-
-`ui/hysterix-games-transparent.png` is the team's transparent studio mark used
-as a subtle title-screen corner credit. The separate opaque studio splash logo
-is unchanged. The title credit adapts to narrow/short screens to avoid controls.
+Version 1.3 removes unused source studies, retired GIFs/maps, replaced ice/volcano
+sprites and old QA images, as requested. They remain accessible in Git tags up to
+v1.2.1. New QA captures are attached separately to the v1.3 GitHub release.

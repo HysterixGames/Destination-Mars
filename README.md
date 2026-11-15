@@ -1,9 +1,11 @@
 # Destination Mars
 
-Current milestone: **1.2.1** — see [release notes](docs/releases/1.2.1.md).
+Current version: **1.3** — see [release notes](docs/releases/1.3.md).
 
 Browser game built with Phaser 4.2.1 and plain JavaScript. Titles and UI support
 English, French (Objectif Mars) and Spanish (Objetivo: Marte).
+
+The game is published and playable at [https://objetivo-marte.earth](https://objetivo-marte.earth), hosted on Cloudflare Pages with a domain from the GoDaddy Global Offer.
 
 ## Run locally
 
@@ -26,12 +28,11 @@ styles/game.css     Extracted page and UI styles
 assets/
   buildings/        Building sprites and the shared building sheet
   characters/       Astronaut animation sheet
-  effects/          Thruster flame and network connector sheet
+  effects/          Thruster flame and hazard animation sheet
   maps/             Runtime map metadata
   terrain/          Terrain tiles and volcano sprite
   ui/               Logo, title backdrop, favicon and construction button
   vehicles/         Directional excavator animation sheet
-  source/           Unused studies, original exports and retired cinematics
 docs/               Gameplay, simulation and integration documentation
   assets/           Asset dimensions, frame conventions and generation notes
 tests/              Node tests for simulation, migration and tutorial
@@ -39,7 +40,8 @@ tests/              Node tests for simulation, migration and tutorial
 
 Asset and file names use lowercase English `kebab-case`; numbered variants use
 two digits. See [the asset catalog](assets/README.md) for the complete rename map.
-Source material is preserved separately and is not loaded by the runtime.
+Unused pre-1.3 source material remains available in earlier Git tags.
+See [the v1.3 audit report](docs/qa-v1.3.md) for corrections and verification.
 
 Script asset URLs resolve relative to `index.html`, not `src/`. CSS URLs resolve
 relative to `styles/game.css`. Tiled image paths resolve relative to their JSON.

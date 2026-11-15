@@ -51,7 +51,7 @@ class DevMode {
         label.append(text,input);parent.append(label);return input;
     }
     button(parent,key,action){const b=document.createElement('button');b.type='button';b.textContent=I18n.t(key);b.onclick=()=>{try{const result=action();this.changed(result!==false);}catch{this.changed(false);}};parent.append(b);return b;}
-    changed(success=true){const s=this.scene;this.updateBadge();this.revive();s.simulation.lastPower={};s.updateSimulationHUD();s.collection?.syncVisuals();s.iceField?.refresh();s.excavatorView?.update(0,true);s.hazardView?.update();s.persist();I18n.setText(document.getElementById('dev-feedback'),success?'dev.applied':'dev.invalid');}
+    changed(success=true){const s=this.scene;this.updateBadge();this.revive();s.simulation.lastPower={};s.updateSimulationHUD();s.collection?.syncVisuals();s.iceField?.refresh();s.excavatorView?.update(0,true);s.hazardView?.update();const saved=s.persist();I18n.setText(document.getElementById('dev-feedback'),success?saved?'dev.applied':'dev.appliedUnsaved':'dev.invalid');}
     render(){
         const s=this.scene,sim=s.simulation;this.root.replaceChildren();
         const session=this.section('dev.session');
@@ -77,7 +77,7 @@ class DevMode {
         const machines=this.section('dev.world');this.button(machines,'hazard.recall',()=>sim.hazards.recall());
         this.button(machines,'dev.startRobots',()=>{for(const r of sim.state.robots)if(r.health!==0){r.active=true;r.forceReturn=false;r.target=null;r.work=0;r.retryAt=0;}sim.fleet.invalidate();});
         for(const enabled of [false,true])this.button(machines,enabled?'hazard.unfold':'hazard.fold',()=>{for(const b of sim.buildings)if(b.type==='solar')b.enabled=enabled;sim.setWorld(sim.buildings,sim.connections);});
-        this.button(machines,'dev.resetNodes',()=>{s.collection.cancel();for(const n of s.collection.nodes){n.depleted=false;n.remaining=COLLECTION_CONFIG.yield*depositSize(n)**2;}for(const n of s.iceField.nodes)n.remainingMilli=sim.config.initialIceMilli*depositSize(n)**2;});
+        this.button(machines,'dev.resetNodes',()=>{s.collection.cancel();return DevTools.restoreDeposits(sim);});
         const homes=sim.buildings.filter(b=>b.type==='storage');
         const home=this.field(machines,'dev.robotHome',homes[0]?.id??'',{choices:homes.map(b=>[b.id,b.id])});
         const spawn=this.button(machines,'dev.spawnRobot',()=>{const created=DevTools.spawnRobot(sim,home.value);if(created)this.render();return created;});spawn.disabled=!homes.length;

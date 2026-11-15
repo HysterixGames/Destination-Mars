@@ -22,7 +22,7 @@ guides never reactivate automatically.
    Explain the two distant volcanoes and periodic supplies.
 7. Greenhouse: build with regolith/sulfur, power it and observe initial growth.
    Do not require waiting for the full crop. Explain local food pickup and the
-   accelerated model; water remains a HUD placeholder.
+   accelerated model, finite ice, flask refilling and water extraction.
 8. Night checklist: stored power, oxygen, suit refills, provisions and sleep. No
    waiting for night. Finishing resumes normal survival.
 

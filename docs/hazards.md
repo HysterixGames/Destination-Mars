@@ -4,8 +4,8 @@ Pure fixed-step logic lives in `src/hazards.js`; effects and controls live in
 `src/hazard-view.js`. Balance is centralized in `HAZARD_CONFIG`, exposed through
 `SIMULATION_CONFIG.hazards`. Saved simulation state includes the forecast clock,
 event phase and sequence; entities and robots have optional integer health 0–100.
-Older saves default to healthy equipment and schedule their first event 180 active
-seconds after loading. Pause and offline time freeze events. Sleeping advances
+Older saves default to healthy equipment. Missing hazard clocks schedule the first
+event after 180 active seconds or the protected window, whichever is later. Pause and offline time freeze events. Sleeping advances
 them with the ordinary simulation, including damage. Reloading never rerolls hits.
 
 Events rotate meteor shower, solar storm, eruption, with 30 seconds warning,
@@ -81,3 +81,7 @@ Existing saves still inside this window have early natural events rescheduled;
 previous damage is not reversed. Forecasts wholly inside the protected window
 remain calm. Developer-forced events explicitly carry `forced: true` and bypass
 the grace period, including after reload. The grouped tutorial explains the grace.
+
+An interrupted night reports that the forecast is not yet fully evaluated, rather
+than declaring a false alarm before the remaining night has occurred. The report
+still identifies a missed event and any actual damage before an early wake-up.

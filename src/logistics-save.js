@@ -3,12 +3,10 @@ function logisticsFreeCell(state, width, height, preferredX, preferredY) {
     const left = state.zone.x * state.zoneWidth, top = state.zone.y * state.zoneHeight;
     const candidates = [];
     for (let row = top + 1; row < top + state.zoneHeight - height; row++) for (let column = left + 1; column < left + state.zoneWidth - width; column++) {
-        if (state.buildings.some(b => {
-            const size = LOGISTICS[b.type];
-            return column < b.column + size.width && column + width > b.column && row < b.row + size.height && row + height > b.row;
-        })) continue;
-        if (state.collection?.nodes.some(n => !n.depleted && n.column >= column && n.column < column + width && n.row >= row && n.row < row + height)) continue;
-        if (state.connections?.some(n => n.column >= column && n.column < column + width && n.row >= row && n.row < row + height)) continue;
+        const candidate={x:column,y:row,width,height};
+        if(state.buildings.some(b=>{const size=resourceCapacity(b);return rectsOverlap(candidate,{x:b.column,y:b.row,width:size.width,height:size.height})||rectsOverlap(candidate,buildingGroundBounds(b,1,1));}))continue;
+        if([...(state.collection?.nodes??[]),...(state.ice?.nodes??[])].some(n=>depositIsActive(n)&&rectsOverlap(candidate,depositBounds(n))))continue;
+        if(state.connections?.some(n=>rectsOverlap(candidate,{x:n.column,y:n.row,width:1,height:1})))continue;
         if (preferredX >= column - 0.5 && preferredX <= column + width + 0.5 && preferredY >= row - 0.5 && preferredY <= row + height + 0.5) continue;
         candidates.push({ column, row });
     }
@@ -48,6 +46,7 @@ function initializeLogistics(state, fresh = false) {
     state.connections = [];
     const sim = new Simulation(undefined, state.buildings);
     sim.state.ticks = old?.ticks ?? 0;
+    sim.state.hazards.nextStart=Math.max(sim.state.ticks+sim.hazards.config.firstDelay,sim.hazards.protectionEnds()+sim.hazards.config.warning);
     sim.state.accumulatorMs = old?.accumulatorMs ?? 0;
     sim.state.foodUseProgress = old?.foodUseProgress ?? 0;
     sim.state.starvationSteps = old?.starvationSteps ?? 0;

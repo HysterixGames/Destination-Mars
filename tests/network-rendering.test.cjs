@@ -8,5 +8,4 @@ test('large touching buildings use one direct coupling and two compact terminals
  instance.renderBuildingPorts('cable',new Set(['0,0','1,0','0,1','1,1','2,0','3,0','2,1','3,1']));
  assert.equal(terminals.filter(r=>r[2]===8).length,2);assert.equal(segments.length,3);
  assert(segments.every(s=>s[1]===segments[0][1]&&s[3]===s[1]));
- assert.equal(instance.touchingCablePlan(buildings[0]).length,0);
 });

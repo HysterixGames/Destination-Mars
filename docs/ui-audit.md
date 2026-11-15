@@ -17,14 +17,9 @@
 - Some panels and diagnostic states were opened/injected through the scene API;
   this was presentation verification, not an end-to-end survival playthrough.
 
-20 screenshots and machine-readable reports are in `artifacts/ui-audit/`.
-Selected evidence:
-
-- [French construction](../artifacts/ui-audit/construction-fr.png)
-- [French building reserves](../artifacts/ui-audit/building-fr.png)
-- [Spanish narrow-screen construction](../artifacts/ui-audit/mobile-construction-es.png)
-- [French network tutorial](../artifacts/ui-audit/tutorial-networks-fr.png)
-- [Oxygen warning](../artifacts/ui-audit/oxygen-warning-fr.png)
+Historical screenshots and reports are available in Git tags v1.2 and v1.2.1
+under `artifacts/ui-audit/`. They are excluded from the v1.3 working tree; current
+verification is documented in [the v1.3 audit](qa-v1.3.md).
 
 ## Corrections
 
