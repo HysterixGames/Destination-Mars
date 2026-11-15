@@ -495,3 +495,7 @@ body:has(dialog[open]) #tutorial-card { visibility: hidden; }
     #build-menu .resource-heading > span { font-size: 9px; letter-spacing: 0; }
     #build-menu .resource-heading strong { font-size: 9px; }
 }
+.title-studio-logo { position: absolute; right: 24px; bottom: 20px; width: 104px; height: auto; opacity: 0.72; image-rendering: pixelated; pointer-events: none; }
+@media (max-width: 600px), (max-height: 600px) {
+    .title-studio-logo { position: relative; right: auto; bottom: auto; justify-self: end; width: 72px; margin-top: 12px; }
+}

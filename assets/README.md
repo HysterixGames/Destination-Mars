@@ -108,3 +108,7 @@ truncated cone, rusty palette, dark crater and transparent background, adding
 rock strata and fissures. The original is preserved at
 `source/terrain/volcano-original.png`. Texture key `volcano`, saved footprints and
 IDs remain unchanged. The ground profile and eruption anchor follow the new art.
+
+`ui/hysterix-games-transparent.png` is the team's transparent studio mark used
+as a subtle title-screen corner credit. The separate opaque studio splash logo
+is unchanged. The title credit adapts to narrow/short screens to avoid controls.
