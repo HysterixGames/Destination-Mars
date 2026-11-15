@@ -114,7 +114,7 @@ class EquipmentSystem {
         this.onMorningCancel=e=>{e.preventDefault();this.onMorningClose();};
         document.getElementById('morning-close').addEventListener('click',this.onMorningClose);
         this.morningDialog.addEventListener('cancel',this.onMorningCancel);
-        this.onLanguage = () => this.refresh();
+        this.onLanguage = () => {this.refresh();this.update();};
         window.addEventListener('keydown', this.onKey);
         window.addEventListener('languagechange', this.onLanguage);
         this.toggle.addEventListener('click', this.onToggle);
@@ -229,8 +229,10 @@ class EquipmentSystem {
             I18n.setText(status, 'volcanoProduction', { amount: this.scene.simulation.config.sulfurYield,
                 seconds: this.scene.simulation.config.sulfurIntervalSteps - (local.productionProgress ?? 0) });
         }
-        if (building.type === 'waterPump') I18n.setText(status, 'ui.iceLeft', {
-            value: number((this.scene.simulation.pumpIce(building, false)?.remainingMilli ?? 0) / 1000) });
+        if(building.type==='waterPump'){
+            const pump=this.scene.simulation.pumpStatus(building.id);
+            I18n.setText(status,pump.key,{remaining:number((pump.ice?.remainingMilli??0)/1000)});
+        }
         const outputs = [];
         for (const resource of ['oxygen', 'water']) if (building.type === (resource === 'oxygen' ? 'oxygenGenerator' : 'waterPump')) {
             outputs.push({ id: resource, resource, value: I18n.t('ui.rate', { value: number((local.rates[resource] ?? 0) / 1000) }), detail: I18n.t('ui.production') });

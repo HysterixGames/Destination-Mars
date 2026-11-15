@@ -188,3 +188,12 @@ https://www.nasa.gov/space-technology-mission-directorate/tdm/mars-oxygen-in-sit
 The existing network chapter/checklist now requires a connected water supply
 before starting the oxygen exercise. Focused checks:
 `node --test tests/electrolysis.test.cjs`.
+
+Water pumps now run before oxygen/food consumers in the fixed step, reserving
+upstream extraction power and feeding electrolysis in that same step. Oxygen/food
+priority still governs those downstream consumers. A pump produces at most 1 UW/s,
+while a generator can consume 2 UW/s: a single pump limits sustained oxygen output
+to 1 UO/s without stored water. A zero connected water quantity can be normal when
+machines immediately consume all extracted water. Pump status distinguishes off,
+no adjacent ice, exhausted ice, full reserves, no power, ready, paused and working.
+The displayed source prefers an active adjacent deposit over an exhausted neighbour.

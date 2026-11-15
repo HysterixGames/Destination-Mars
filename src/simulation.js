@@ -178,6 +178,21 @@ class Simulation {
         if (this.paused || this.isDead() || !this.canSupplyDrinkingWater(id) || !this.inRange(id, position)) return false;
         this.refillingWater = id; return true;
     }
+    pumpStatus(id){
+        const b=this.byId.get(id);if(!b||b.type!=='waterPump')return null;
+        const ice=this.pumpIce(b)??this.pumpIce(b,false);
+        if(b.enabled===false)return {key:'pump.off',ice};
+        if(!ice)return {key:'pump.noIce',ice};
+        if(ice.remainingMilli<=0)return {key:'pump.depleted',ice};
+        if(this.space(this.group(id,'waterPipe'),'waterMilli')===0)return {key:'pump.full',ice};
+        if(this.paused)return {key:'pump.paused',ice};
+        if(!this.lastRates?.[id]){
+            const grid=this.group(id,'cable');
+            const powered=this.total(grid,'energyMilli')>0||this.clock().daylight&&grid.some(id=>{const panel=this.byId.get(id);return panel.type==='solar'&&panel.enabled!==false&&(this.state.entities[id].health??100)>0;});
+            return {key:powered?'pump.ready':'pump.noPower',ice};
+        }
+        return {key:(this.lastRates?.[id]?.water??0)>0?'pump.working':'pump.noPower',ice};
+    }
     pumpIce(building, availableOnly = true) {
         return this.fleet?.env.iceNodes?.find(node => ((building.column===node.column-1||building.column===node.column+(node.size??1))&&building.row>=node.row&&building.row<node.row+(node.size??1)||(building.row===node.row-1||building.row===node.row+(node.size??1))&&building.column>=node.column&&building.column<node.column+(node.size??1)) && (!availableOnly || node.remainingMilli > 0));
     }
@@ -232,7 +247,7 @@ class Simulation {
             } else { this.sleepBase = null; this.sleepInterrupted = true; }
         }
         if (!cabin && !wasSleeping) s.oxygenMilli = Math.max(0, s.oxygenMilli - c.oxygenUsePerStep);
-        const order = s.powerPriority === 'oxygen' ? ['oxygenGenerator', 'greenhouse', 'waterPump'] : ['greenhouse', 'oxygenGenerator', 'waterPump'];
+        const order = s.powerPriority === 'oxygen' ? ['waterPump', 'oxygenGenerator', 'greenhouse'] : ['waterPump', 'greenhouse', 'oxygenGenerator'];
         for (const type of order) for (const b of [...this.buildings].sort((a, b) => a.id.localeCompare(b.id))) {
             if (b.type !== type || !enabled(b)) continue;
             const stock = s.entities[b.id];

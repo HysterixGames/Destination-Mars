@@ -482,3 +482,16 @@ body:has(dialog[open]) #tutorial-card { visibility: hidden; }
 #hazard-banner.hazard-banner-left { right: auto; left: 12px; }
 #studio-skip { position: absolute; right: 24px; bottom: 24px; background: transparent; color: #aaa; border: 1px solid #555; padding: 10px 14px; font: inherit; font-size: 12px; cursor: pointer; }
 #studio-skip:hover, #studio-skip:focus-visible { color: #fff; border-color: #fff; }
+/* Chromium visual audit: restore HUD contrast and keep construction controls in view. */
+#network-power-hud .stock-card strong { color: #172635; }
+#build-menu { width: min(720px, calc(100vw - 24px)); }
+#build-menu #resource-hud { margin-bottom: 16px; }
+#build-menu #resource-hud .resource-card small { display: none; }
+#build-menu.game-menu .resource-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+#build-menu #resource-hud .resource-card { grid-template-columns: 24px minmax(0, 1fr); gap: 8px; }
+#build-menu #resource-hud .hud-icon { transform: scale(0.75); transform-origin: left center; }
+@media(max-width: 420px){
+    #build-menu { padding: 16px; }
+    #build-menu .resource-heading > span { font-size: 9px; letter-spacing: 0; }
+    #build-menu .resource-heading strong { font-size: 9px; }
+}

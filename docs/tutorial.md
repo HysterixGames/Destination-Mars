@@ -71,3 +71,10 @@ inventory. All explanations are maintained in English, French and Spanish.
 The existing excavator chapter now includes optional hazard preparation: recall
 robots, fold solar panels, and use R nearby to repair damage with carried regolith.
 No waiting for a disaster is required to complete the chapter; IDs are unchanged.
+
+The network and operation chapters now introduce water-fed electrolysis and an
+early pump option. Ready accepts either stored connected water or a powered,
+connected pump with adjacent active ice, avoiding a frozen-time water prerequisite.
+The later greenhouse chapter reinforces the same circuit and specifies drinking
+points (base/lander/storage), rather than suggesting filling a flask at the pump.
+Chapter IDs, saved completion and eight grouped chapters are retained.

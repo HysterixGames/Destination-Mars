@@ -1,6 +1,6 @@
 # Destination Mars
 
-Current milestone: **1.1** — see [release notes](docs/releases/1.1.md).
+Current milestone: **1.2** — see [release notes](docs/releases/1.2.md).
 
 Browser game built with Phaser 4.2.1 and plain JavaScript. Titles and UI support
 English, French (Objectif Mars) and Spanish (Objetivo: Marte).

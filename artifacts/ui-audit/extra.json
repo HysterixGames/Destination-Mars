@@ -1,0 +1,82 @@
+{
+  "errors": [],
+  "issues": [],
+  "chaptersChecked": 24,
+  "pumpStates": [
+    {
+      "lang": "en",
+      "state": "off",
+      "text": "Pump off"
+    },
+    {
+      "lang": "en",
+      "state": "noPower",
+      "text": "Pump stopped: connect an active power source."
+    },
+    {
+      "lang": "en",
+      "state": "working",
+      "text": "Pumping into the shared water network · 10 water units left in ice."
+    },
+    {
+      "lang": "en",
+      "state": "full",
+      "text": "Connected reserves full: extraction paused."
+    },
+    {
+      "lang": "en",
+      "state": "depleted",
+      "text": "Ice exhausted: find another deposit."
+    },
+    {
+      "lang": "fr",
+      "state": "off",
+      "text": "Pompe éteinte"
+    },
+    {
+      "lang": "fr",
+      "state": "noPower",
+      "text": "Pompe arrêtée : raccorde une source électrique active."
+    },
+    {
+      "lang": "fr",
+      "state": "working",
+      "text": "Pompage vers le réseau d’eau partagé · reste 10 unités d’eau dans la glace."
+    },
+    {
+      "lang": "fr",
+      "state": "full",
+      "text": "Réserves raccordées pleines : extraction en pause."
+    },
+    {
+      "lang": "fr",
+      "state": "depleted",
+      "text": "Glace épuisée : trouve un autre gisement."
+    },
+    {
+      "lang": "es",
+      "state": "off",
+      "text": "Bomba apagada"
+    },
+    {
+      "lang": "es",
+      "state": "noPower",
+      "text": "Bomba detenida: conecta una fuente eléctrica activa."
+    },
+    {
+      "lang": "es",
+      "state": "working",
+      "text": "Bombeando a la red compartida · quedan 10 unidades de agua en el hielo."
+    },
+    {
+      "lang": "es",
+      "state": "full",
+      "text": "Reservas conectadas llenas: extracción en pausa."
+    },
+    {
+      "lang": "es",
+      "state": "depleted",
+      "text": "Hielo agotado: busca otro depósito."
+    }
+  ]
+}
