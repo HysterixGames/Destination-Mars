@@ -35,6 +35,7 @@
     <script src="src/landing.js" defer></script>
     <script src="src/dev-tools.js" defer></script>
     <script src="src/dev-mode.js" defer></script>
+    <script src="src/touch-controls.js" defer></script>
     <script src="src/game.js" defer></script>
 
     <link rel="stylesheet" href="styles/game.css">
@@ -164,6 +165,21 @@
         </div>
     </section>
     <p id="pause-hint" data-i18n="pauseHint">ÉCHAP · PAUSE</p>
+    <div id="touch-controls" hidden>
+        <div class="touch-pad" role="group" data-i18n-aria="touch.move">
+            <button type="button" data-code="ArrowUp" data-i18n-aria="touch.up">▲</button>
+            <button type="button" data-code="ArrowLeft" data-i18n-aria="touch.left">◀</button>
+            <button type="button" data-code="ArrowDown" data-i18n-aria="touch.down">▼</button>
+            <button type="button" data-code="ArrowRight" data-i18n-aria="touch.right">▶</button>
+        </div>
+        <div class="touch-actions">
+            <button type="button" data-code="KeyE" data-i18n="touch.interact"></button>
+            <button type="button" data-code="ShiftLeft" data-i18n="touch.run"></button>
+            <button type="button" data-code="KeyR" data-i18n="touch.repair"></button>
+            <button type="button" data-code="Tab" data-i18n="touch.bag"></button>
+            <button type="button" data-code="Escape" data-i18n="touch.pause"></button>
+        </div>
+    </div>
     <dialog id="pause-menu" class="game-menu" aria-labelledby="pause-title">
         <img class="game-logo" src="assets/ui/game-logo.png" alt="" aria-hidden="true" width="64" height="64">
         <p class="mission-label" data-i18n="gameTitle">Destination Mars</p>
@@ -181,6 +197,8 @@
                 <option value="fr">Français</option>
             </select>
         </label>
+        <label class="language-setting"><input id="touch-controls-enabled" type="checkbox"><span data-i18n="touch.enable"></span></label>
+        <p class="controls-help" data-i18n="touch.help"></p>
         <div class="mission-status">
             <span id="zone-label"></span>
             <span id="save-status" role="status" data-i18n="loading">Chargement…</span>

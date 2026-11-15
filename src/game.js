@@ -174,6 +174,7 @@ class MarsScene extends Phaser.Scene {
             document.removeEventListener('visibilitychange', onHidden);
             window.removeEventListener('pagehide', onPageHide);
         });
+        this.touchControls = new TouchControls(this);
         this.persist();
         if (this.simulation.isDead()) this.endMission();
     }
@@ -181,6 +182,7 @@ class MarsScene extends Phaser.Scene {
     init(data) {
         this.startFresh = data.fresh === true;
         this.playLanding = data.landing === true;
+        this.touchControls = null;
         this.landing = null;
         this.gameOver = false;
         this.sleeping = false;
@@ -417,6 +419,8 @@ class MarsScene extends Phaser.Scene {
         I18n.setText(document.getElementById('end-reason'), oxygenDepleted ? 'endReason' : thirst?'endThirstReason':'endFoodReason');
         I18n.setText(document.getElementById('end-help'), oxygenDepleted ? 'endHelp' : thirst?'endThirstHelp':'endFoodHelp');
         this.gameOver = true;
+        this.touchControls?.release();
+        this.touchControls?.update();
         this.equipment?.close();
         this.collection?.cancel();
         this.construction?.cancel();
@@ -438,6 +442,7 @@ class MarsScene extends Phaser.Scene {
     }
 
     update(time, delta) {
+        this.touchControls?.update();
         if(!this.player||!this.simulation)return;
         if(this.player)this.player.setDepth(worldDepth(this.player.y));
         this.devMode?.updateCollisions();
@@ -474,10 +479,10 @@ class MarsScene extends Phaser.Scene {
         this.excavatorView?.update(delta);
         if (!this.player || this.transitioning || this.equipment?.isOpen) return;
         if (this.construction?.mode) return;
-        const x = Number(this.cursors.right.isDown || this.keys.D.isDown)
-            - Number(this.cursors.left.isDown || this.keys.A.isDown);
-        const y = Number(this.cursors.down.isDown || this.keys.S.isDown)
-            - Number(this.cursors.up.isDown || this.keys.W.isDown);
+        const x = Number(this.cursors.right.isDown || this.keys.D.isDown || this.touchControls?.held('ArrowRight'))
+            - Number(this.cursors.left.isDown || this.keys.A.isDown || this.touchControls?.held('ArrowLeft'));
+        const y = Number(this.cursors.down.isDown || this.keys.S.isDown || this.touchControls?.held('ArrowDown'))
+            - Number(this.cursors.up.isDown || this.keys.W.isDown || this.touchControls?.held('ArrowUp'));
         if (this.collection.update(activeElapsedMs, x, y)) return;
 
         if (x === 0 && y === 0) {
@@ -490,7 +495,7 @@ class MarsScene extends Phaser.Scene {
         }
 
         // Normalize diagonal movement; cap long frames after a tab switch.
-        const running = this.cursors.shift.isDown;
+        const running = this.cursors.shift.isDown || this.touchControls?.held('ShiftLeft');
         const speed = running ? PLAYER.runSpeed : PLAYER.speed;
         this.player.anims.timeScale = running ? PLAYER.runSpeed / PLAYER.speed : 1;
         const distance = speed * Math.min(delta, 50) / 1000 / Math.hypot(x, y);

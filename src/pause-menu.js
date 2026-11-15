@@ -54,6 +54,7 @@ class PauseMenu {
     }
 
     pauseWorld() {
+        this.scene.touchControls?.release();
         this.previousFocus = document.activeElement;
         this.scene.setSimulationPaused(true);
         this.scene.player?.setVelocity(0);

@@ -78,3 +78,7 @@ connected pump with adjacent active ice, avoiding a frozen-time water prerequisi
 The later greenhouse chapter reinforces the same circuit and specifies drinking
 points (base/lander/storage), rather than suggesting filling a flask at the pump.
 Chapter IDs, saved completion and eight grouped chapters are retained.
+
+The supplies chapter also explains optional touch controls: four arrows, Interact,
+and the construction button. Pause includes a persistent manual override for
+capability-based automatic detection. Existing chapter IDs/progress are unchanged.

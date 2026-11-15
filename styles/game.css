@@ -500,3 +500,117 @@ body:has(dialog[open]) #tutorial-card { visibility: hidden; }
     .title-studio-logo { position: relative; right: auto; bottom: auto; justify-self: end; width: 72px; margin-top: 12px; }
 }
 #dev-mode-badge { pointer-events: auto; }
+
+/* Multi-touch controls retain the same square, pixel-art language as menus. */
+#touch-controls { position:fixed; inset:auto 0 env(safe-area-inset-bottom,0px); z-index:15; display:flex; justify-content:space-between; align-items:end; padding:10px; gap:12px; pointer-events:none; user-select:none; -webkit-user-select:none; }
+#touch-controls[hidden] { display:none; }
+#touch-controls button { pointer-events:auto; touch-action:none; min-width:44px; min-height:44px; border:2px solid #e8b17b; background:rgba(64,40,39,.82); color:#ffe5bc; font: bold 12px monospace; padding:5px; border-radius:0; }
+#touch-controls button.held { background:#b77a49; }
+.touch-pad { display:grid; grid-template-columns:repeat(3,44px); grid-template-rows:repeat(2,44px); gap:3px; }
+.touch-pad button:first-child { grid-column:2; }
+.touch-pad button:nth-child(2) { grid-row:2;grid-column:1; }
+.touch-pad button:nth-child(3) { grid-row:2;grid-column:2; }
+.touch-pad button:nth-child(4) { grid-row:2;grid-column:3; }
+.touch-actions { display:grid;grid-template-columns:repeat(2,minmax(44px,88px));gap:3px; }
+.touch-enabled #pause-hint { display:none; }
+.touch-enabled #build-button { bottom:calc(160px + env(safe-area-inset-bottom,0px)); }
+.touch-enabled #build-placement { bottom:calc(160px + env(safe-area-inset-bottom,0px)); max-height:45dvh; overflow:auto; }
+@media (max-height:500px) { .touch-actions { grid-template-columns:repeat(3,minmax(44px,80px)); } .touch-enabled #build-button { bottom:110px; } .touch-enabled #build-placement { bottom:110px; } }
+.touch-enabled #equipment-hint, .touch-enabled #repair-hint, .touch-enabled #collection-hint { bottom:170px; }
+.touch-enabled #equipment-panel { max-height:calc(100dvh - var(--hud-height,0px) - 180px); overflow-y:auto; }
+.touch-enabled #tutorial-card { bottom:170px; max-height:calc(100dvh - var(--hud-height,0px) - 190px); overflow-y:auto; }
+@media (max-height:500px) {
+    .touch-enabled #equipment-hint, .touch-enabled #repair-hint, .touch-enabled #collection-hint { bottom:110px; }
+    .touch-enabled #equipment-panel { max-height:calc(100dvh - var(--hud-height,0px) - 120px); }
+    .touch-enabled #tutorial-card { bottom:110px; max-height:calc(100dvh - var(--hud-height,0px) - 130px); }
+}
+
+/* Mobile-only density. No global desktop dimensions are overridden here. */
+body.mobile-ui { --touch-clearance:110px; }
+.mobile-ui #resource-hud,
+.mobile-ui .game-menu #resource-hud {
+    padding:6px 8px; gap:4px 8px; font-size:10px;
+    grid-template-columns:minmax(0,1fr); margin-bottom:0;
+}
+.mobile-ui #resource-hud .resource-row,
+.mobile-ui .game-menu #resource-hud .resource-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 12px; }
+.mobile-ui #resource-hud .resource-card { grid-template-columns:20px minmax(0,1fr); gap:4px; }
+.mobile-ui #resource-hud .hud-icon { transform:scale(.625); transform-origin:left center; }
+.mobile-ui #resource-hud .resource-card small,
+.mobile-ui #resource-hud #power-priority { display:none; }
+.mobile-ui #resource-hud .resource-bar { height:10px; padding:2px; margin:0; }
+.mobile-ui #resource-hud .resource-heading { flex-wrap:nowrap; gap:4px; margin:2px 0 0; font-size:9px; }
+.mobile-ui #resource-hud .resource-heading > span { letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mobile-ui #resource-hud .resource-heading strong { font-size:9px; flex-shrink:0; }
+.mobile-ui #resource-hud #mission-clock { font-size:10px; line-height:1.2; padding:0; border:0; text-align:center; }
+.mobile-ui #resource-hud #network-power-hud { gap:3px 10px; font-size:9px; }
+.mobile-ui #network-power-hud .stock-card { gap:3px; }
+.mobile-ui #network-power-hud .stock-label { font-size:9px; }
+.mobile-ui #network-power-hud .stock-card strong { font-size:10px; }
+.mobile-ui #network-power-hud .stock-card small { display:none; }
+.mobile-ui #network-power-hud .stock-card progress { min-width:65px; height:6px; }
+.mobile-ui #network-power-hud .resource-symbol { width:14px; height:14px; flex-basis:14px; }
+.mobile-ui #resource-warning { font-size:10px; line-height:1.2; }
+.mobile-ui #touch-controls { padding:6px; gap:6px; }
+.mobile-ui .touch-actions { grid-template-columns:repeat(3,minmax(0,64px)); gap:3px; max-width:calc(100vw - 153px); }
+.mobile-ui #touch-controls button { font-size:10px; padding:3px; overflow-wrap:anywhere; }
+.mobile-ui #build-button { width:44px; height:44px; right:8px; bottom:calc(var(--touch-clearance) + env(safe-area-inset-bottom,0px)); }
+.mobile-ui #build-placement { width:calc(100vw - 16px); padding:8px; bottom:calc(var(--touch-clearance) + env(safe-area-inset-bottom,0px)); max-height:35dvh; font-size:11px; }
+.mobile-ui #build-placement p { margin-bottom:5px; }
+.mobile-ui #build-placement .menu-actions { gap:8px; }
+.mobile-ui #build-placement button { font-size:12px; }
+.mobile-ui .game-menu { padding:12px; border-width:2px; width:min(600px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); box-shadow:0 0 0 2px #161b25; }
+.mobile-ui .menu-title { font-size:22px; margin-bottom:12px; }
+.mobile-ui .mission-label { font-size:10px; letter-spacing:1px; margin-bottom:6px; }
+.mobile-ui .game-logo { width:40px; height:40px; margin-bottom:8px; }
+.mobile-ui .menu-actions { gap:8px; }
+.mobile-ui .menu-actions button { min-height:44px; padding:8px; font-size:13px; box-shadow:2px 2px #161b25; }
+.mobile-ui .language-setting { margin-top:12px; gap:6px; font-size:12px; }
+.mobile-ui .language-setting:has(input[type="checkbox"]) { display:flex; align-items:center; min-height:44px; }
+.mobile-ui input[type="checkbox"] { width:22px; height:22px; flex-shrink:0; }
+.mobile-ui .controls-help, .mobile-ui .simulation-note { margin-top:10px; font-size:11px; line-height:1.45; }
+.mobile-ui .mission-status { margin-top:12px; padding-top:8px; font-size:11px; }
+.mobile-ui #pause-menu { margin-top:calc(var(--pause-hud-height,0px) + 8px); max-height:calc(100dvh - var(--pause-hud-height,0px) - 16px); }
+.mobile-ui #build-menu #resource-hud { margin-bottom:10px; }
+.mobile-ui #building-options button { gap:8px; }
+.mobile-ui #building-options img { width:40px; height:40px; object-fit:contain; flex-shrink:0; }
+.mobile-ui #building-options small { font-size:10px; line-height:1.3; margin-top:3px; }
+.mobile-ui .building-cost { margin-top:4px; }
+.mobile-ui .construction-categories { gap:5px; margin-bottom:8px; }
+.mobile-ui #building-options .construction-categories button { padding:6px; font-size:11px; min-height:44px; }
+.mobile-ui #building-options section h3 { margin:8px 0; font-size:12px; }
+.mobile-ui #close-build-menu { margin-top:12px; }
+.mobile-ui #inventory-slots { gap:6px; margin:10px 0; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.mobile-ui .inventory-slot { min-height:52px; padding:6px; gap:4px; font-size:11px; }
+.mobile-ui .inventory-slot strong { font-size:13px; }
+.mobile-ui .resource-symbol { width:22px; height:22px; flex-basis:22px; }
+.mobile-ui #equipment-panel { top:calc(var(--hud-height,0px) + 6px); max-height:calc(100dvh - var(--hud-height,0px) - var(--touch-clearance) - 12px); overflow-y:auto; }
+.mobile-ui .stock-grid { gap:5px; margin:8px 0; }
+.mobile-ui .stock-card { padding:6px; gap:4px; }
+.mobile-ui .stock-card > progress { height:10px; margin-bottom:0; }
+.mobile-ui #equipment-power .stock-card:has(progress:not([hidden])) progress { height:10px; }
+.mobile-ui .stock-label, .mobile-ui .stock-card strong { font-size:11px; }
+.mobile-ui #equipment-status, .mobile-ui #equipment-warning { font-size:11px; }
+.mobile-ui #equipment-panel .transfer-row { gap:6px; padding:8px 0; }
+.mobile-ui #equipment-panel .transfer-actions button { min-height:44px; }
+.mobile-ui .section-label { margin:10px 0 6px; font-size:12px; }
+.mobile-ui #tutorial-card { left:8px; width:calc(100vw - 16px); bottom:calc(var(--touch-clearance) + env(safe-area-inset-bottom,0px)); max-height:min(180px,calc(100dvh - var(--hud-height,0px) - var(--touch-clearance) - 16px)); }
+.mobile-ui #tutorial-card h2 { font-size:15px; margin:5px 0; }
+.mobile-ui #tutorial-card p { font-size:11px; margin:6px 0; }
+.mobile-ui #equipment-hint, .mobile-ui #repair-hint, .mobile-ui #collection-hint { bottom:calc(var(--touch-clearance) + env(safe-area-inset-bottom,0px)); padding:6px 8px; font-size:11px; max-width:calc(100vw - 24px); }
+.mobile-ui #hazard-banner { right:8px; width:min(320px,calc(100vw - 16px)); padding:8px; font-size:11px; }
+.mobile-ui #oxygen-emergency { padding:10px; left:4%; right:4%; }
+.mobile-ui #title-screen { padding:16px; }
+.mobile-ui .title-content { padding:10px 0; }
+.mobile-ui .title-logo { width:72px; height:72px; }
+.mobile-ui #title-screen h1 { font-size:32px; margin:12px 0; }
+.mobile-ui .title-tagline { font-size:13px; line-height:1.4; }
+.mobile-ui #title-screen .menu-actions { margin:16px 0; }
+@media (orientation:landscape) {
+    .mobile-ui #resource-hud .resource-row { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .mobile-ui #resource-hud { grid-template-columns:auto 1fr; }
+    .mobile-ui #resource-hud .resource-row { grid-column:1 / -1; }
+    .mobile-ui #resource-hud #mission-clock { grid-column:auto; }
+    .mobile-ui #resource-hud #network-power-hud { grid-column:auto; justify-content:flex-end; }
+    .mobile-ui #inventory-slots { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}

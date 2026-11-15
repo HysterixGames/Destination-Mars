@@ -1,6 +1,6 @@
 # Destination Mars
 
-Current version: **1.3** — see [release notes](docs/releases/1.3.md).
+Current version: **2.0** — see [release notes](docs/releases/2.0.md).
 
 Browser game built with Phaser 4.2.1 and plain JavaScript. Titles and UI support
 English, French (Objectif Mars) and Spanish (Objetivo: Marte).
@@ -72,3 +72,9 @@ manual stepping, personal/building/robot resources and condition, hazards,
 robot creation/recall, repairs, deposit restoration and screen teleportation.
 World edits are saved; unlock, immortality, freeze and speed reset on page reload.
 See [developer tools](docs/dev-tools.md) for scope and validation.
+
+## Mobile controls
+
+Touch devices automatically receive directional and action buttons. Pause includes
+a persistent manual toggle. Compact interfaces support portrait and landscape;
+standard desktop layouts are retained. See [touch controls](docs/touch-controls.md).
