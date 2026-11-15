@@ -24,7 +24,7 @@ function validateCollection(saved, state) {
             !Number.isInteger(node.zoneY) || node.zoneY < 0 || node.zoneY > 1 ||
             node.column < node.zoneX * state.zoneWidth || node.column >= (node.zoneX + 1) * state.zoneWidth ||
             node.row < node.zoneY * state.zoneHeight || node.row >= (node.zoneY + 1) * state.zoneHeight ||
-            typeof node.depleted !== 'boolean'||!Number.isInteger(depositSize(node))||depositSize(node)<1||depositSize(node)>3||node.column+depositSize(node)>(node.zoneX+1)*state.zoneWidth||node.row+depositSize(node)>(node.zoneY+1)*state.zoneHeight||node.remaining!==undefined&&(!Number.isSafeInteger(node.remaining)||node.remaining<0||node.remaining>COLLECTION_CONFIG.yield*depositSize(node)**2||node.depleted!==(node.remaining===0))) throw new Error('Invalid deposit');
+            (node.contamination!==undefined&&(!Number.isInteger(node.contamination)||node.contamination<0||node.contamination>100))||typeof node.depleted !== 'boolean'||!Number.isInteger(depositSize(node))||depositSize(node)<1||depositSize(node)>3||node.column+depositSize(node)>(node.zoneX+1)*state.zoneWidth||node.row+depositSize(node)>(node.zoneY+1)*state.zoneHeight||node.remaining!==undefined&&(!Number.isSafeInteger(node.remaining)||node.remaining<0||node.remaining>COLLECTION_CONFIG.yield*depositSize(node)**2||node.depleted!==(node.remaining===0))) throw new Error('Invalid deposit');
         const zone = `${node.zoneX},${node.zoneY}`;
         counts.set(zone, (counts.get(zone) ?? 0) + 1);
         if (counts.get(zone) > COLLECTION_CONFIG.depositsPerZone) {

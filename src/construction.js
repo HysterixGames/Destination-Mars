@@ -6,6 +6,8 @@ const NETWORK_STYLE = {
     pipe: { outline: 0x652f35, width: 6, fill: 0xd65b61, inner: 4, highlight: 0xffb1a3 }
 };
 const BUILDING_TYPES = {
+    drill:{labelKey:'building.drill',texture:'sulfur-drill',image:'assets/buildings/sulfur-drill.png',width:2,height:2,controllable:true},
+    wasteSite:{labelKey:'building.wasteSite',texture:'waste-site',image:'assets/buildings/waste-depot.png',width:1,height:1},
     waterPump: { labelKey: 'building.waterPump', texture: 'water-pump', image: 'assets/buildings/water-pump.png', width: 1, height: 1, controllable: true },
     waterTank: { labelKey: 'building.waterTank', texture: 'water-tank', width: 1, height: 1 },
     waterPipe: { labelKey: 'building.waterPipe', texture: 'water-pipe', width: 1, height: 1, connection: true },
@@ -36,6 +38,7 @@ function createBuildingPlaceholders(scene) {
                 const edge = Math.round(offset - width / 2);
                 g.fillStyle(color).fillRect(0, edge, 32, width).fillRect(edge, 0, width, 32);
             }
+
         } else if (type === 'waterTank') {
             g.clear().fillStyle(0x172635).fillRect(6, 2, 20, 28);
             g.fillStyle(0x8d9da7).fillRect(8, 4, 16, 24);
@@ -71,7 +74,7 @@ class ConstructionSystem {
         options.replaceChildren();
         this.labelUpdates = [];
         const categories = {
-            habitat: ['base','storage'], power: ['solar','battery'],
+            habitat: ['base','storage','drill','wasteSite'], power: ['solar','battery'],
             lifeSupport: ['oxygenGenerator','oxygenTank','waterPump','waterTank'],
             food: ['greenhouse'], networks: ['cable','pipe','waterPipe']
         };
@@ -104,6 +107,7 @@ class ConstructionSystem {
             const updateLabel = () => {
             const c = scene.simulation.config;
             const effects = {
+                drill:I18n.t('industry.drillHelp'),wasteSite:I18n.t('industry.dumpHelp'),
                 base: I18n.t('localBaseEffect'),
                 greenhouse: I18n.t('greenhouseEffect'),
                 storage: I18n.t('localStorageEffect'),
@@ -278,6 +282,8 @@ class ConstructionSystem {
             return I18n.t('depositOccupied');
         }
         if (scene.state.ice?.nodes.some(node => node.remainingMilli > 0 && overlap(node.column, node.row, depositSize(node), depositSize(node)))) return I18n.t('iceOccupied');
+        if(this.type==='drill'&&!scene.simulation.industry.volcanoFor({column:this.column,row:this.row}))return I18n.t('industry.drillLocation');
+        if(this.type==='wasteSite'&&scene.state.buildings.some(b=>['base','lander'].includes(b.type)&&Math.hypot(b.column-this.column,b.row-this.row)<scene.simulation.industry.config.dumpHabitatDistance))return I18n.t('industry.dumpLocation');
         if (this.type === 'waterPump' && !scene.simulation.pumpIce({ column: this.column, row: this.row })) return I18n.t('pumpNeedsIce');
         if (!definition.connection && scene.simulation.state.robots.some(robot => overlap(robot.x, robot.y, 1, 1))) return I18n.t('occupied');
         if(!definition.connection){
@@ -457,7 +463,7 @@ class ConstructionSystem {
         for (const kind of ['cable', 'pipe', 'waterPipe']) {
             const occupied = new Set(state.connections.filter(l => l.type === kind).map(l => `${l.column},${l.row}`));
             for (const b of state.buildings) {
-                const compatible = kind === 'cable' ? ['base', 'storage', 'battery', 'solar', 'oxygenGenerator', 'greenhouse', 'waterPump'].includes(b.type) || resourceCapacity(b).energyMilli > 0 : kind === 'waterPipe' ? resourceCapacity(b).waterMilli > 0 : resourceCapacity(b).oxygenMilli > 0;
+                const compatible = kind === 'cable' ? ['base', 'storage', 'battery', 'solar', 'oxygenGenerator', 'greenhouse', 'waterPump','drill'].includes(b.type) || resourceCapacity(b).energyMilli > 0 : kind === 'waterPipe' ? resourceCapacity(b).waterMilli > 0 : b.type==='solar'||resourceCapacity(b).oxygenMilli > 0;
                 if (!compatible) continue;
                 const size = BUILDING_TYPES[b.type];
                 for (let y = b.row; y < b.row + size.height; y++) for (let x = b.column; x < b.column + size.width; x++) occupied.add(`${x},${y}`);
@@ -505,8 +511,8 @@ class ConstructionSystem {
         };
         const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
         const compatible = b => kind === 'cable'
-            ? ['base', 'storage', 'battery', 'solar', 'oxygenGenerator', 'greenhouse', 'waterPump'].includes(b.type) || resourceCapacity(b).energyMilli > 0
-            : resourceCapacity(b)[kind === 'waterPipe' ? 'waterMilli' : 'oxygenMilli'] > 0;
+            ? ['base', 'storage', 'battery', 'solar', 'oxygenGenerator', 'greenhouse', 'waterPump','drill'].includes(b.type) || resourceCapacity(b).energyMilli > 0
+            : kind==='pipe'&&b.type==='solar'||resourceCapacity(b)[kind === 'waterPipe' ? 'waterMilli' : 'oxygenMilli'] > 0;
         const buildings = state.buildings.filter(compatible), owners = new Map();
         const bounds = b => {
             const size = BUILDING_TYPES[b.type], m = mounts[b.type] ?? [0.1, 0.2, 0.9, 0.9];

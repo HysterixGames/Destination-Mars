@@ -56,3 +56,11 @@ translations and saved robots.
 Rendering interpolates the previous/current positions of an executed fixed step,
 never a diagonal shortcut towards a future target. Batched sleep snaps to the
 latest tile. Docking and departure cannot both move the robot in the same step.
+
+## Current programs
+
+Sulfur collection by harvesters is removed: legacy programs recall and migrate to
+Regolith without losing cargo. Choose Regolith or Transport at the station. Sulfur
+is automated by a powered volcano drill feeding nearby storage; Transport routes
+carry it home and carry greenhouse waste to player-built disposal zones. See
+[industry](industry.md) for route, charging, capacity and contamination rules.

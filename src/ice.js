@@ -49,6 +49,7 @@ function validateIce(saved, state) {
     for (const n of saved.nodes) {
         if(!n)throw new Error('Invalid ice deposit');
         const size=depositSize(n);
+        if(n.contamination!==undefined&&(!Number.isInteger(n.contamination)||n.contamination<0||n.contamination>100))throw new Error('Invalid contamination');
         if (!Number.isInteger(size)||size<1||size>3||!Number.isInteger(n.column) || n.column < 0 || n.column+size > state.zoneWidth * 3 ||
             !Number.isInteger(n.row) || n.row < 0 || n.row+size > state.zoneHeight * 2 ||
             ![1, 2, 3].includes(n.variant) || !Number.isSafeInteger(n.remainingMilli) || n.remainingMilli < 0 ||

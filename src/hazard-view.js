@@ -13,7 +13,7 @@ class HazardView {
     }
     canAct(){return !this.scene.gameOver&&!this.scene.simulation.paused&&!this.scene.landing?.active&&!this.scene.transitioning;}
     fix(id){if(this.scene.simulation.hazards.repair(id,this.scene.equipment.playerPosition())){this.scene.inventory.changed();this.scene.updateSimulationHUD();this.scene.equipment.refresh();this.update();}}
-    nearestRepair(){const s=this.scene,position=s.equipment.playerPosition(),targets=[...s.simulation.state.robots,...s.state.buildings.filter(b=>b.type==='solar').map(b=>({...b,health:s.simulation.state.entities[b.id].health??100}))];return targets.filter(t=>(t.health??100)<100&& (t.homeId?Math.hypot(position.x-t.x-0.5,position.y-t.y-0.5)<=1.5:s.simulation.inRange(t.id,position))).sort((a,b)=>(a.health??100)-(b.health??100))[0];}
+    nearestRepair(){const s=this.scene,position=s.equipment.playerPosition(),targets=[...s.simulation.state.robots,...s.state.buildings.filter(b=>['solar','greenhouse','drill','storage'].includes(b.type)).map(b=>({...b,health:s.simulation.state.entities[b.id].health??100}))];return targets.filter(t=>(t.health??100)<100&& (t.homeId?Math.hypot(position.x-t.x-0.5,position.y-t.y-0.5)<=1.5:s.simulation.inRange(t.id,position))).sort((a,b)=>(a.health??100)-(b.health??100))[0];}
     update(){
         const s=this.scene,sim=s.simulation,h=sim.state.hazards,t=sim.state.ticks,e=h.event??(h.last&&t<h.last.end+20?h.last:null);
         this.banner.hidden=!e||!!s.landing?.active;

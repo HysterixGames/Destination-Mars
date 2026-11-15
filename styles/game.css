@@ -614,3 +614,7 @@ body.mobile-ui { --touch-clearance:110px; }
     .mobile-ui #resource-hud #network-power-hud { grid-column:auto; justify-content:flex-end; }
     .mobile-ui #inventory-slots { grid-template-columns:repeat(4,minmax(0,1fr)); }
 }
+.transport-route { min-width:0; margin:10px 0; padding:10px; border:2px solid #70504a; }
+.transport-route legend { color:#edac73; font-size:12px; }
+.transport-route p { color:#edac73; }
+.industry-controls { margin:10px 0; }

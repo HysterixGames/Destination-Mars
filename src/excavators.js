@@ -76,9 +76,7 @@ class ExcavatorFleet {
             if (!node || node.depleted || node === this.env.activeDeposit) return null;
             return { ...node, goals: this.depositGoals(node) };
         }
-        const b = this.sim.byId.get(robot.target.id);
-        if (!b || b.type !== 'volcano' || !(this.sim.state.entities[b.id].items.sulfur > 0)) return null;
-        return { ...b, goals: this.perimeter(b) };
+        return null;
     }
     candidates(robot) {
         if (robot.mode === 'regolith') return this.env.nodes.flatMap((node, index) => {
@@ -86,8 +84,7 @@ class ExcavatorFleet {
             return node.depleted || node === this.env.activeDeposit || claimed || !this.depositGoals(node).length ? [] :
                 [{ target: { kind: 'regolith', index }, goals: this.depositGoals(node) }];
         });
-        return this.sim.buildings.filter(b => b.type === 'volcano' && this.sim.state.entities[b.id].items.sulfur > 0)
-            .map(b => ({ target: { kind: 'sulfur', id: b.id }, goals: this.perimeter(b) }));
+        return [];
     }
     select(robot, homeGoals) {
         const candidates = this.candidates(robot), goals = new Map();
@@ -125,14 +122,14 @@ class ExcavatorFleet {
     dock(robot, home, spend) {
         this.faceSource(robot, home);
         const items = this.sim.state.entities[home.id].items;
-        let free = this.sim.capacity(home).materials - this.sim.materialCount(items);
+        let free = Math.max(0,this.sim.capacity(home).materials - this.sim.materialCount(items));
         for (const [resource, quantity] of Object.entries(robot.cargo)) {
-            const moved = Math.min(quantity, free);
-            if (moved) { items[resource] = (items[resource] ?? 0) + moved; robot.cargo[resource] -= moved; free -= moved; }
+            const moved = Math.min(quantity, resource==='food'?this.sim.capacity(home).food-(items.food??0):free);
+            if (moved) { items[resource] = (items[resource] ?? 0) + moved; robot.cargo[resource] -= moved; if(resource!=='food')free -= moved; }
             if (!robot.cargo[resource]) delete robot.cargo[resource];
         }
         const request = Math.min(this.config.chargePerStep, this.config.batteryMilli - robot.energyMilli);
-        const charge = request ? spend(home.id, request) : 0;
+        const charge = request&&(this.sim.state.entities[home.id].health??100)>0 ? spend(home.id, request) : 0;
         robot.energyMilli += charge;
         robot.target = null; robot.work = 0; robot.forceReturn = false;
         this.paths.delete(robot.id);
@@ -143,6 +140,7 @@ class ExcavatorFleet {
             if (robot.health === 0) continue;
             const home = this.sim.byId.get(robot.homeId);
             if (!home) { robot.status = 'blocked'; continue; }
+            if(robot.mode==='transport'){this.sim.industry.transport(robot,spend);continue;}
             const homeGoals = new Map(this.perimeter(home).map(key => [key, true]));
             if (!robot.active && !robot.forceReturn) {
                 if (homeGoals.has(this.key(robot.x, robot.y))) this.dock(robot, home, spend);
@@ -186,10 +184,6 @@ class ExcavatorFleet {
                 const amount=Math.min(room,this.config.regolithYield,remaining);
                 if(amount>0){node.remaining=remaining-amount;node.depleted=node.remaining===0;if(node.depleted)this.invalidate();robot.cargo.regolith=(robot.cargo.regolith??0)+amount;}
 
-            } else {
-                const stock = this.sim.state.entities[robot.target.id].items;
-                const amount = Math.min(this.config.sulfurYield, stock.sulfur ?? 0, room);
-                if (amount) { stock.sulfur -= amount; if (!stock.sulfur) delete stock.sulfur; robot.cargo.sulfur = (robot.cargo.sulfur ?? 0) + amount; }
             }
             robot.target = null; robot.work = 0; robot.status = 'seeking'; this.paths.delete(robot.id);
         }
@@ -209,7 +203,7 @@ class ExcavatorFleet {
         field.lastRespawnTick += intervals * config.respawnSteps;
         let remaining = Math.min(intervals, Math.max(0, config.maxActiveDeposits - field.nodes.filter(n => !n.depleted).length));
         const links = new Set(this.sim.connections.map(l => this.key(l.column, l.row)));
-        const depleted = field.nodes.filter(n => n.depleted);
+        const depleted = field.nodes.filter(n => n.depleted&&(n.contamination??0)<100);
         while (remaining > 0 && depleted.length) {
             const node = depleted.splice(Math.floor(Math.random() * depleted.length), 1)[0];
             const bounds = this.env.bounds?.[node.zoneY * 3 + node.zoneX];
@@ -242,7 +236,7 @@ class ExcavatorFleet {
     }
     program(id, mode, active, position, recall = false) {
         const robot = this.sim.state.robots.find(r => r.id === id);
-        if (!robot || robot.health === 0 || !['regolith', 'sulfur'].includes(mode) || typeof active !== 'boolean' || this.sim.paused ||
+        if (!robot || robot.health === 0 || !['regolith','transport'].includes(mode)||mode!==robot.mode || typeof active !== 'boolean' || this.sim.paused ||
             !this.sim.inRange(robot.homeId, position)) return false;
         if (robot.mode !== mode || recall) { robot.target = null; robot.work = 0; robot.forceReturn = true; robot.status = 'return'; }
         robot.mode = mode; robot.active = active; robot.retryAt = 0; this.paths.delete(id);

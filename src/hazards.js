@@ -78,11 +78,12 @@ class HazardSystem {
             const volcano=this.sim.byId.get(e.volcanoId);
             if(e.type==='eruption'&&volcano&&Math.hypot(robot.x-volcano.column,robot.y-volcano.row)<=c.eruptionRadius&&this.damageRobot(robot,c.eruptionDamage))e.hits++;
         }
+        if(e.type==='eruption'&&(t-e.start)%c.pulse===0&&t<e.end){const v=this.sim.byId.get(e.volcanoId);if(v)for(const b of this.sim.buildings)if(['drill','storage'].includes(b.type)&&Math.hypot(b.column-v.column,b.row-v.row)<=c.eruptionRadius){const stock=s.entities[b.id];stock.health=Math.max(0,(stock.health??100)-c.eruptionDamage);e.hits++;}}
         if(t>=e.end){h.last=e;h.event=null;h.sequence++;h.nextStart=e.end+c.interval;}
     }
     repairCost(target){const health=target.health??100;return Math.ceil((100-health)/10)+(health===0&&target.homeId?20:0);}
     repair(id,position){
-        const sim=this.sim,robot=sim.state.robots.find(r=>r.id===id),b=sim.byId.get(id),target=robot??(b?.type==='solar'?sim.state.entities[id]:null);
+        const sim=this.sim,robot=sim.state.robots.find(r=>r.id===id),b=sim.byId.get(id),target=robot??(['solar','greenhouse','drill','storage'].includes(b?.type)?sim.state.entities[id]:null);
         if(!target||sim.paused||sim.isDead()||!position)return false;
         const nearby=robot?Math.hypot(position.x-(robot.x+0.5),position.y-(robot.y+0.5))<=1.5:sim.inRange(id,position);
         const cost=this.repairCost(target);

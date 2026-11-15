@@ -1,6 +1,7 @@
 // Shared pixel icons and compact resource displays. No simulation state lives here.
 const ResourceUI = {
     paths: {
+        waste:'<path fill="#9b9564" d="M7 5h18v24H7z"/><path fill="#423d35" d="M6 3h20v5H6zm0 10h20v3H6zm0 11h20v4H6z"/>',
         battery: '<path fill="#e9bf60" d="M11 2h10v4h5v24H6V6h5z"/><path fill="#263d46" d="M9 9h14v18H9z"/><path fill="#9bcf99" d="M11 12h10v4H11zm0 6h10v3H11zm0 5h10v2H11z"/>', 
         energy: '<path fill="#f7ca57" d="M18 2H10L5 18h8l-2 12L27 12H17z"/><path fill="#fff0a1" d="M12 4h4l-3 10H9z"/>',
         oxygen: '<path fill="#97dfdf" d="M12 2h8v4h4v22H8V6h4z"/><path fill="#e5ffff" d="M11 9h4v15h-4z"/><path fill="#315a70" d="M12 0h8v4h-8zM17 10h4v3h-4zm0 5h4v3h-4zm0 5h4v3h-4z"/>',

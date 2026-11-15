@@ -82,3 +82,13 @@ Chapter IDs, saved completion and eight grouped chapters are retained.
 The supplies chapter also explains optional touch controls: four arrows, Interact,
 and the construction button. Pause includes a persistent manual override for
 capability-based automatic detection. Existing chapter IDs/progress are unchanged.
+
+The same chapters now cover maintenance and local industry: Regolith/Transport
+rover programs, volcanic drills feeding nearby storage, sulfur input for every
+crop, greenhouse waste and player-selected disposal zones, lasting contamination,
+manual oxygen-network solar cleaning and greenhouse repair. No mandatory waiting
+or extra chapter was added; existing chapter IDs and terminal progress remain.
+
+Version 2.1 clarifies the transport setup in all three languages: manufacture a rover,
+select its Transport program, choose source/destination/resource and apply the route.
+It also explains scrolling to the controls and unloading before changing programs.

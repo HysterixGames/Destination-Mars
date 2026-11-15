@@ -174,6 +174,7 @@ class MarsScene extends Phaser.Scene {
             document.removeEventListener('visibilitychange', onHidden);
             window.removeEventListener('pagehide', onPageHide);
         });
+        updateIndustryWorld(this);
         this.touchControls = new TouchControls(this);
         this.persist();
         if (this.simulation.isDead()) this.endMission();
@@ -182,6 +183,7 @@ class MarsScene extends Phaser.Scene {
     init(data) {
         this.startFresh = data.fresh === true;
         this.playLanding = data.landing === true;
+        this.industryMarkers = null;
         this.touchControls = null;
         this.landing = null;
         this.gameOver = false;
@@ -467,6 +469,7 @@ class MarsScene extends Phaser.Scene {
                 this.updateSimulationHUD();
                 this.collection.syncVisuals();
                 this.iceField.refresh();
+                updateIndustryWorld(this);
             }
             this.updateNightLighting();
             if (this.simulation.isDead()) {

@@ -206,3 +206,10 @@ If a required migration backup cannot be written, valid data remains playable,
 but saving is blocked with a translated warning to protect the original. Fix
 browser storage and reload to retry the backup. V1 clock migration schedules
 future hazards relative to the restored clock, respecting the protected sols.
+
+## Maintenance and industrial logistics
+
+See [industry](industry.md) for the current sulfur-per-crop requirement, greenhouse
+material/waste buffer (40 items), structural wear, panel dust and manual oxygen
+cleaning, local volcanic drilling, Transport rover routes and contamination.
+These supersede the earlier greenhouse and excavator balance descriptions above.

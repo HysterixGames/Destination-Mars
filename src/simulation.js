@@ -1,9 +1,11 @@
+const SimulationIndustry=typeof module!=='undefined'&&module.exports?require('./industry.js'):{Industry,INDUSTRY_CONFIG};
 const SimulationHazards = typeof module !== 'undefined' && module.exports ? require('./hazards.js') : { HazardSystem, HAZARD_CONFIG };
 const SimulationLogistics = typeof module !== 'undefined' && module.exports ? require('./networks.js') : { LOGISTICS, resourceCapacity, buildNetworks, emptyContainer, materialCount, buildingGroundBounds };
 const SimulationRobots = typeof module !== 'undefined' && module.exports ? require('./excavators.js') : { EXCAVATOR_CONFIG, EXCAVATOR_STATUSES, ExcavatorFleet };
 // UE / UO are fictional game units, not physical energy or oxygen measurements.
 // Resource values and costs use integer milli-units. One step is one active game second.
 const SIMULATION_CONFIG = {
+    industry: SimulationIndustry.INDUSTRY_CONFIG,
     excavator: SimulationRobots.EXCAVATOR_CONFIG,
     hazards: SimulationHazards.HAZARD_CONFIG,
     stepMs: 1000,
@@ -43,6 +45,7 @@ const SIMULATION_CONFIG = {
     sulfurYield: 5,
     initialSulfurPerVolcano: 5,
     costs: {
+        drill:{regolith:25,sulfur:2}, wasteSite:{regolith:2},
         cable: { regolith: 1 }, pipe: { regolith: 1 }, waterPipe: { regolith: 1 },
         waterPump: { regolith: 15 }, waterTank: { regolith: 10 },
         battery: { regolith: 10 }, oxygenTank: { regolith: 10 },
@@ -67,6 +70,7 @@ class Simulation {
             items: { regolith: config.initialRegolith, food: SimulationLogistics.LOGISTICS.player.food }, entities: {}, robots: [], nextRobotId: 1
         };
         this.setWorld(buildings, connections);
+        this.industry = new SimulationIndustry.Industry(this);
         this.hazards = new SimulationHazards.HazardSystem(this);
     }
 
@@ -87,7 +91,7 @@ class Simulation {
         for (const b of buildings) {
             const value = state.entities[b.id], cap = legacyCapacity && b.type === 'base'
                 ? { ...SimulationLogistics.resourceCapacity(b), materials: 200, food: 40 } : SimulationLogistics.resourceCapacity(b);
-            if (!value || !int(value.health ?? 100, 100) || !int(value.waterMilli ?? 0, cap.waterMilli) || !int(value.energyMilli, cap.energyMilli) || !int(value.oxygenMilli, cap.oxygenMilli) ||
+            if (!value || !int(value.dust??0,80)||!int(value.drillProgress??0,(config.industry??SimulationIndustry.INDUSTRY_CONFIG).drillInterval-1)|| !int(value.health ?? 100, 100) || !int(value.waterMilli ?? 0, cap.waterMilli) || !int(value.energyMilli, cap.energyMilli) || !int(value.oxygenMilli, cap.oxygenMilli) ||
                 !itemsValid(value.items, cap) || !int(value.growth, b.type === 'greenhouse' ? config.greenhouseCycleEnergy - 1 : 0) ||
                 value.productionProgress !== undefined && !int(value.productionProgress, b.type === 'volcano' ? config.sulfurIntervalSteps - 1 : 0)) throw new Error('Invalid building reserves');
         }
@@ -96,19 +100,20 @@ class Simulation {
         if (!Array.isArray(robots) || robots.length > rc.maxRobots) throw new Error('Invalid excavators');
         for (const r of robots) {
             if (!r || !int(r.health ?? 100, 100) || !/^r[1-9][0-9]*$/.test(r.id) || robotIds.has(r.id) || !buildings.some(b => b.id === r.homeId && b.type === 'storage') ||
-                !['regolith', 'sulfur'].includes(r.mode) || typeof r.active !== 'boolean' || typeof r.forceReturn !== 'boolean' ||
+                !['regolith', 'sulfur','transport'].includes(r.mode) || typeof r.active !== 'boolean' || typeof r.forceReturn !== 'boolean' ||
                 r.facing !== undefined && !['south', 'west', 'east', 'north'].includes(r.facing) ||
                 !int(r.x, 1535) || !int(r.y, 1023) || !int(r.energyMilli, rc.batteryMilli) || !int(r.work, rc.harvestSteps - 1) || !int(r.retryAt) ||
                 !SimulationRobots.EXCAVATOR_STATUSES.includes(r.status) || !r.cargo || Array.isArray(r.cargo) ||
-                Object.entries(r.cargo).some(([key, value]) => !['regolith', 'sulfur'].includes(key) || !int(value, rc.cargoCapacity)) ||
+                Object.entries(r.cargo).some(([key, value]) => !['regolith', 'sulfur','food','waste'].includes(key) || !int(value, rc.cargoCapacity)) ||
                 !int(Object.values(r.cargo).reduce((sum, n) => sum + n, 0), rc.cargoCapacity) ||
                 r.target !== null && (!r.target || (r.target.kind === 'regolith' ? !int(r.target.index, 11) :
                     r.target.kind !== 'sulfur' || !buildings.some(b => b.type === 'volcano' && b.id === r.target.id)))) throw new Error('Invalid excavator');
+            if(r.route&&(!['regolith','sulfur','food','waste'].includes(r.route.resource)||!['source','destination'].every(key=>typeof r.route[key]==='string')))throw new Error('Invalid transport route');
             robotIds.add(r.id);
         }
         const nextRobotId = state.nextRobotId ?? 1;
         if (!int(nextRobotId) || nextRobotId < 1 || robots.some(r => Number(r.id.slice(1)) >= nextRobotId)) throw new Error('Invalid robot ID counter');
-        return JSON.parse(JSON.stringify({ ...state, waterMilli: state.waterMilli ?? 0, dehydrationSteps: state.dehydrationSteps ?? 0, entities: Object.fromEntries(Object.entries(state.entities).map(([id, value]) => [id, { ...value, waterMilli: value.waterMilli ?? 0 }])), robots: robots.map(r => ({ ...r, facing: r.facing ?? 'east' })), nextRobotId }));
+        return JSON.parse(JSON.stringify({ ...state, waterMilli: state.waterMilli ?? 0, dehydrationSteps: state.dehydrationSteps ?? 0, entities: Object.fromEntries(Object.entries(state.entities).map(([id, value]) => [id, { ...value, waterMilli: value.waterMilli ?? 0 }])), robots: robots.map(r => ({ ...r, facing: r.facing ?? 'east', ...(r.mode==='sulfur'?{mode:'regolith',target:null,work:0,forceReturn:true}:{}) })), nextRobotId }));
     }
 
     setWorld(buildings, connections = this.connections ?? []) {
@@ -227,7 +232,7 @@ class Simulation {
         const enabled = b => b.enabled !== false;
         const budgets = new Map();
         for (const ids of this.networks.cable.groups) {
-            const solar = this.clock().daylight ? ids.filter(id => this.byId.get(id).type === 'solar' && enabled(this.byId.get(id))).reduce((sum,id)=>sum+Math.floor(c.solarEnergyPerStep*(s.entities[id].health??100)/100),0) : 0;
+            const solar = this.clock().daylight ? ids.filter(id => this.byId.get(id).type === 'solar' && enabled(this.byId.get(id))).reduce((sum,id)=>sum+this.industry.solarOutput(s.entities[id]),0) : 0;
             budgets.set(ids, { solar, available: solar + this.total(ids, 'energyMilli'), used: 0, demand: 0 });
         }
         const spend = (id, wanted, partial = true) => {
@@ -238,6 +243,7 @@ class Simulation {
             const amount = Math.min(wanted, budget.available);
             budget.available -= amount; budget.used += amount; return amount;
         };
+        this.industry.step(spend);
         let cabin = false;
         const wasSleeping = !!this.sleepBase;
         if (this.sleepBase) {
@@ -249,7 +255,7 @@ class Simulation {
         if (!cabin && !wasSleeping) s.oxygenMilli = Math.max(0, s.oxygenMilli - c.oxygenUsePerStep);
         const order = s.powerPriority === 'oxygen' ? ['waterPump', 'oxygenGenerator', 'greenhouse'] : ['waterPump', 'greenhouse', 'oxygenGenerator'];
         for (const type of order) for (const b of [...this.buildings].sort((a, b) => a.id.localeCompare(b.id))) {
-            if (b.type !== type || !enabled(b)) continue;
+            if (b.type !== type || !enabled(b)||(s.entities[b.id].health??100)===0) continue;
             const stock = s.entities[b.id];
             if (type === 'oxygenGenerator') {
                 const gas = this.group(b.id, 'pipe');
@@ -271,10 +277,12 @@ class Simulation {
             } else {
                 const free = SimulationLogistics.resourceCapacity(b).food - (stock.items.food ?? 0);
                 // Wait for room for the whole harvest; never discard crops.
-                const requested = free >= c.greenhouseHarvest ? Math.min(c.greenhouseEnergyPerStep, c.greenhouseCycleEnergy - stock.growth) : 0;
+                const canGrow=(stock.growth>0||(stock.items.sulfur??0)>=(c.industry??SimulationIndustry.INDUSTRY_CONFIG).sulfurPerCrop)&&this.materialCount(stock.items)+(c.industry??SimulationIndustry.INDUSTRY_CONFIG).wastePerCrop<=this.capacity(b).materials;
+                const requested = canGrow&&free >= c.greenhouseHarvest ? Math.min(c.greenhouseEnergyPerStep, Math.ceil((c.greenhouseCycleEnergy - stock.growth)*100/(stock.health??100))) : 0;
                 const power = spend(b.id, requested);
-                stock.growth += power;
-                if (stock.growth >= c.greenhouseCycleEnergy) { stock.items.food = (stock.items.food ?? 0) + c.greenhouseHarvest; stock.growth = 0; }
+                if(power&&stock.growth===0)stock.items.sulfur-=(c.industry??SimulationIndustry.INDUSTRY_CONFIG).sulfurPerCrop;
+                stock.growth += Math.floor(power*(stock.health??100)/100);
+                if (stock.growth >= c.greenhouseCycleEnergy) { stock.items.food = (stock.items.food ?? 0) + c.greenhouseHarvest; stock.growth = 0; stock.items.waste=(stock.items.waste??0)+(c.industry??SimulationIndustry.INDUSTRY_CONFIG).wastePerCrop; }
                 this.lastRates[b.id] = { power, limited: power < requested };
             }
         }
@@ -407,9 +415,9 @@ class Simulation {
                     const ice = this.pumpIce(b);
                     if (ice) demand += Math.min(c.waterPumpPerStep, ice.remainingMilli, this.space(this.group(b.id, 'waterPipe'), 'waterMilli'));
                 }
-                if (b.type === 'solar' && this.clock().daylight) solar += Math.floor(c.solarEnergyPerStep * (stock.health ?? 100) / 100);
+                if (b.type === 'solar' && this.clock().daylight) solar += this.industry.solarOutput(stock);
                 if (b.type === 'storage') demand += this.fleet?.chargingDemand(b.id) ?? 0;
-                if (b.type === 'greenhouse' && SimulationLogistics.resourceCapacity(b).food - (stock.items.food ?? 0) >= c.greenhouseHarvest)
+                if (b.type === 'greenhouse' && (stock.health??100)>0 && (stock.growth>0||(stock.items.sulfur??0)>0)&&this.materialCount(stock.items)+this.industry.config.wastePerCrop<=this.capacity(b).materials&&SimulationLogistics.resourceCapacity(b).food - (stock.items.food ?? 0) >= c.greenhouseHarvest)
                     demand += Math.min(c.greenhouseEnergyPerStep, c.greenhouseCycleEnergy - stock.growth);
                 if (b.type === 'oxygenGenerator') {
                     const gas = this.group(machineId, 'pipe');

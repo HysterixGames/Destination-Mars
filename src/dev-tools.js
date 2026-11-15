@@ -44,6 +44,7 @@ const DevTools = {
         const env=sim.fleet?.env;if(!env)return false;
         const nodes=[...env.nodes,...(env.iceNodes??[])],g=DEV_LOGISTICS;
         for(const node of nodes){
+            if((node.contamination??0)>=100)continue;
             const area=g.depositBounds(node);
             // A depleted record may now share space with a newer deposit or building.
             if(!g.depositIsActive(node)&&(

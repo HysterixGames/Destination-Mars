@@ -12,6 +12,7 @@ class EquipmentSystem {
         this.waterRefill = document.getElementById('refill-water');
         this.transfers = document.getElementById('equipment-transfers');
         this.selected = null;
+        this.updateIndustry=createIndustryControls(this);
         this.onKey = event => {
             if (scene.landing?.active) return;
             if ((scene.simulation.refilling || scene.simulation.refillingWater) && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
@@ -79,6 +80,7 @@ class EquipmentSystem {
                 result = scene.simulation.skipNight(baseId, this.playerPosition());
                 scene.collection?.syncVisuals();
                 scene.iceField?.refresh();
+                updateIndustryWorld(scene);
                 scene.excavatorView?.update(0, true);
                 scene.updateSimulationHUD();
                 scene.updateNightLighting();
@@ -187,11 +189,12 @@ class EquipmentSystem {
     refresh() {
         for (const sprite of this.scene.buildingBodies.getChildren()) {
             const building = sprite.getData('building');
-            if (building?.type === 'solar') { const health=this.scene.simulation.state.entities[building.id].health??100; if(health<100)sprite.setTint(health===0?0x665b59:0xd99a74);else sprite.clearTint(); }
+            if (building&&['solar','greenhouse','drill','storage'].includes(building.type)) { const stock=this.scene.simulation.state.entities[building.id],health=stock.health??100,visual=sprite.getData('visual')??sprite; if(health<100)visual.setTint(health===0?0x665b59:0xd99a74);else if(building.type==='solar'&&(stock.dust??0)>0)visual.setTint(0xc7a079);else visual.clearTint(); }
             if (building) {const visual=sprite.getData('visual')??sprite;visual.setAlpha(BUILDING_TYPES[building.type].controllable && building.enabled === false ? 0.45 : 1);}
         }
         if (!this.isOpen || !this.selected) return;
         const building = this.selected;
+        this.updateIndustry();
         const definition = BUILDING_TYPES[building.type];
         const snapshot = this.scene.simulation.getSnapshot();
         const forecastPanel=document.getElementById('night-forecast');forecastPanel.hidden=!definition.shelter;
@@ -224,6 +227,7 @@ class EquipmentSystem {
             I18n.setText(status,pump.key,{remaining:number((pump.ice?.remainingMilli??0)/1000)});
         }
         const outputs = [];
+        if(building.type==='waterPump'){const ice=this.scene.simulation.pumpIce(building,false);if(ice)outputs.push({id:'contamination',resource:'waste',label:I18n.t('industry.pollutionLabel'),value:ice.contamination??0,cap:100,detail:I18n.t('industry.pollution')});}
         for (const resource of ['oxygen', 'water']) if (building.type === (resource === 'oxygen' ? 'oxygenGenerator' : 'waterPump')) {
             outputs.push({ id: resource, resource, value: I18n.t('ui.rate', { value: number((local.rates[resource] ?? 0) / 1000) }), detail: I18n.t('ui.production') });
         }

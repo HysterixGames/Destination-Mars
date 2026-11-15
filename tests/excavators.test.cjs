@@ -57,15 +57,11 @@ test('mid-harvest pause and reload preserve progress and yield', () => {
     assert.deepEqual(restored.serialize(), sim.serialize()); assert.deepEqual(field, nodes);
 });
 
-test('sulfur program uses real volcano inventory and deposits it at storage', () => {
+test('harvesters cannot be programmed to collect sulfur', () => {
     const { sim } = setup(true, []);
-    sim.buildings.push({ id: 'b3', type: 'volcano', column: 10, row: 5 }); sim.setWorld(sim.buildings);
-    assert.equal(sim.fleet.program('r1', 'sulfur', true, { x: 3, y: 2 }), true);
-    sim.advance(180000);
-    assert.ok(sim.state.entities.b1.items.sulfur > 0);
-    const total = (sim.state.entities.b1.items.sulfur ?? 0) + (sim.state.entities.b3.items.sulfur ?? 0) + (sim.state.robots[0].cargo.sulfur ?? 0);
-    assert.ok(total <= 30);
-    assert.equal(sim.fleet.program('r1', 'regolith', true, { x: 100, y: 100 }), false);
+    sim.buildings.push({id:'b3',type:'volcano',column:10,row:5});sim.setWorld(sim.buildings);
+    assert.equal(sim.fleet.program('r1','sulfur',true,{x:3,y:2}),false);
+    sim.advance(90000);assert.equal(sim.state.entities.b1.items.sulfur,undefined);
 });
 
 test('blocked resources are not harvested through buildings', () => {

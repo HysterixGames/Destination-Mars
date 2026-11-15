@@ -51,3 +51,18 @@ All listed assets are used by runtime code or HTML/CSS.
 Version 1.3 removes unused source studies, retired GIFs/maps, replaced ice/volcano
 sprites and old QA images, as requested. They remain accessible in Git tags up to
 v1.2.1. New QA captures are attached separately to the v1.3 GitHub release.
+
+`buildings/sulfur-drill.png` is the current simple, transparent ImageGen sprite
+for a 2×2-tile drilling station. Prompt: squat beige platform, short A-frame,
+one thick auger and a small yellow sulfur bin; coarse 48×48-style pixel clusters,
+limited palette, top-down RPG view, no cables, tall tower, background or text.
+Generated with the built-in tool; the earlier generated study remains in Codex's
+image output folder. Placement, power topology and shared ground collision use
+the same 2×2 foundation.
+
+`buildings/waste-depot.png` replaces the code-drawn disposal marker. Generated
+with the built-in ImageGen tool: one squat beige-grey open metal waste skip,
+reinforced rim and low containment tray, olive waste bundles, tiny yellow corner
+stripe; coarse 32×32-style pixel art, RPG three-quarter view, limited palette,
+transparent background, no ground/text/radiation symbol. Runtime keeps texture
+key `waste-site`, saved type `wasteSite` and its existing 1×1 footprint.

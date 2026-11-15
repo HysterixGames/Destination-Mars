@@ -127,7 +127,7 @@ class Tutorial {
                 ['sulfur', (sim.state.items.sulfur ?? 0) >= sim.config.costs.greenhouse.sulfur || has('greenhouse')]
             ];
             case 'greenhouse': return [
-                ['cropPower', this.connected('cable', 'greenhouse', 'solar')],
+                ['cropPower', this.connected('cable', 'greenhouse', 'solar')&&sim.buildings.some(b=>b.type==='greenhouse'&&((sim.state.entities[b.id].items.sulfur??0)>0||sim.state.entities[b.id].growth>0||(sim.state.entities[b.id].items.food??0)>0))],
                 ['growth', sim.buildings.some(b => b.type === 'greenhouse' &&
                     (sim.state.entities[b.id].growth > 0 || (sim.state.entities[b.id].items.food ?? 0) > 0))],
                 ['water', !!e.waterPumped && sim.state.waterMilli > 0]

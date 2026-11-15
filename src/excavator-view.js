@@ -60,7 +60,7 @@ class ExcavatorView {
             const lift = phase < 1 ? Math.sin(phase * Math.PI) * 12 : 0;
             sprite.setDepth(worldDepth(y));
             sprite.setPosition(x, y - lift).setFrame(`pose-${pose.frame}`).setFlipX(false).setAngle(lift ? Math.sin(phase*Math.PI*2)*12 : 0);
-            if (robot.health === 0) sprite.setTint(0x665b59); else if ((robot.health??100)<50) sprite.setTint(0xd99a74); else sprite.clearTint();
+            if (robot.health === 0) sprite.setTint(0x665b59); else if ((robot.health??100)<50) sprite.setTint(0xd99a74); else if(robot.mode==='transport')sprite.setTint(0x8acbe8);else sprite.clearTint();
         }
         this.previousTick = ticks;
         this.refreshPanel();
@@ -76,7 +76,7 @@ class ExcavatorView {
             this.createButton.replaceChildren(text, ResourceUI.cost({regolith:config.cost}));
         }
         this.createButton.disabled = scene.inventory.get('regolith') < config.cost || sim.state.robots.length >= config.maxRobots || !sim.fleet.perimeter(selected).length;
-        const robots = sim.state.robots.filter(r => r.homeId === selected.id), signature = `${selected.id}:${I18n.language}:${robots.map(r => r.id).join(',')}`;
+        const robots = sim.state.robots.filter(r => r.homeId === selected.id), signature = `${selected.id}:${I18n.language}:${robots.map(r => r.id+':'+r.mode).join(',')+':'+sim.buildings.map(b=>b.id).join(',')}`;
         document.getElementById('excavator-empty').hidden = robots.length > 0;
         if (this.signature !== signature) {
             this.signature = signature; this.rows.replaceChildren();
@@ -85,7 +85,7 @@ class ExcavatorView {
                 const title = document.createElement('p'), stats = document.createElement('div'); stats.className = 'stock-grid';
                 const label = document.createElement('label'); label.textContent = I18n.t('excavatorResource');
                 const select = document.createElement('select');
-                for (const resource of ['regolith', 'sulfur']) {
+                for (const resource of ['regolith', 'transport']) {
                     const option = document.createElement('option'); option.value = resource; option.textContent = I18n.t(`resource.${resource}`); select.append(option);
                 }
                 label.append(select);
@@ -94,21 +94,22 @@ class ExcavatorView {
                         scene.persist(); this.refreshPanel(); scene.updateSimulationHUD();
                     }
                 };
-                select.onchange = () => program(select.value, robot.active);
+                select.onchange = () => {if(!sim.fleet.cargo(robot)){robot.mode=select.value;robot.route=null;robot.target=null;robot.work=0;robot.forceReturn=true;sim.fleet.invalidate();scene.persist();this.refreshPanel();}else select.value=robot.mode;};
                 const toggle = document.createElement('button'); toggle.type = 'button'; toggle.onclick = () => program(robot.mode, !robot.active);
                 const recall = document.createElement('button'); recall.type = 'button'; I18n.setText(recall, 'recallExcavator');
                 recall.onclick = () => program(robot.mode, robot.active, true);
-                row.append(title, stats, label, toggle, recall); this.rows.append(row);
+                row.append(title, stats, label, toggle, recall);if(robot.mode==='transport')row.append(transportRouteControls(scene,robot));this.rows.append(row);
             }
         }
         for (const row of this.rows.children) {
             const robot = robots.find(r => r.id === row.dataset.robot), paragraphs = row.querySelectorAll('p');
             I18n.setText(paragraphs[0], 'excavatorNameStatus', { id: robot.id.slice(1), status: I18n.t(`excavator.${robot.status}`) });
             ResourceUI.metrics(row.children[1], [
-                {id:'cargo',resource:'materials',value:(robot.cargo.regolith??0)+(robot.cargo.sulfur??0),cap:config.cargoCapacity},
+                {id:'cargo',resource:'materials',value:sim.fleet.cargo(robot),cap:config.cargoCapacity},
                 {id:'battery',resource:'battery',value:robot.energyMilli / 1000,cap:config.batteryMilli / 1000,detail:I18n.t('hazard.condition',{health:I18n.number(robot.health??100)})},
                 {id:'regolith',resource:'regolith',value:I18n.number(robot.cargo.regolith ?? 0)},
-                {id:'sulfur',resource:'sulfur',value:I18n.number(robot.cargo.sulfur ?? 0)}
+                {id:'sulfur',resource:'sulfur',value:I18n.number(robot.cargo.sulfur ?? 0)},
+                ...['waste','food'].filter(k=>robot.cargo[k]>0).map(k=>({id:k,resource:k,value:I18n.number(robot.cargo[k])}))
             ]);
             row.querySelector('select').value = robot.mode;
             I18n.setText(row.querySelector('button'), robot.active ? 'pauseExcavator' : 'startExcavator');
