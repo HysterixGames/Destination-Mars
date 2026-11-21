@@ -92,3 +92,30 @@ or extra chapter was added; existing chapter IDs and terminal progress remain.
 Version 2.1 clarifies the transport setup in all three languages: manufacture a rover,
 select its Transport program, choose source/destination/resource and apply the route.
 It also explains scrolling to the controls and unloading before changing programs.
+
+Network help now introduces explicit neighbouring-screen links (normal placement
+is a single tile). Resource help introduces direct sulfur pickup from the drill,
+delayed-hover/keyboard/long-press glossary entries and the NASA/game comparison.
+All eight chapter IDs and existing progress are preserved in EN/FR/ES.
+
+The resources chapter points all players to the single HUD ⓘ Definitions button;
+hover and long press remain available. No chapter IDs or saved progress changed.
+
+## Guide presentation
+
+The eight chapter IDs and requirements remain intact, including legacy migration.
+A progress bar measures completed chapters (0–8). Players can minimize checklist
+and extended help while retaining the current objective, exercise controls and
+clock status. Each new chapter expands again. Minimizing is a presentation-only
+choice; it never pauses/resumes simulation or alters completion evidence.
+
+The welcome and first chapter explain the global glossary. Its HUD button is
+highlighted during Supplies until opened; `events.glossaryOpened` persists that
+acknowledgement without making it mandatory. The event listener is removed when
+the scene shuts down. Clock status uses distinct colours for frozen training and
+live exercises. All presentation text is maintained in EN/FR/ES.
+
+The supplies help introduces the minimap, its six-zone atlas, waypoints and hide
+control. During training the minimap is reduced to a header below the HUD so the
+objective card and touch controls remain accessible. Map consultation pauses the
+mission through the existing pause mechanism; it grants no tutorial evidence.

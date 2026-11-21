@@ -31,3 +31,9 @@ cannot be declared a false alarm. The black fade covers the time skip.
 Storage manufactures and programs autonomous excavators; it must connect to real
 power to recharge them. See [excavators](excavators.md), [simulation](simulation.md)
 and [hazards](hazards.md). All controls and reports support EN/FR/ES.
+
+Hold the pointer over a resource for about 650 ms, focus its label with the keyboard,
+or long-press it on touch devices to show a short glossary entry. It separates
+game rules from real NASA science and includes a source link. This works on HUD
+cards, inventory items, construction prices and equipment resource labels, including
+inside modal dialogs. Language changes refresh an open entry immediately.

@@ -103,7 +103,7 @@ class Inventory {
                 name.textContent = Object.hasOwn(TRANSLATIONS, key) ? I18n.t(key) : id;
                 const quantity = document.createElement('strong');
                 quantity.textContent = I18n.number(count);
-                slot.append(ResourceUI.icon(id), name, quantity);
+                slot.dataset.resource=id;slot.tabIndex=0;slot.append(ResourceUI.icon(id), name, quantity);
             } else slot.setAttribute('aria-hidden', 'true');
             this.grid.append(slot);
         }

@@ -69,6 +69,8 @@ class ConstructionSystem {
         this.button = document.getElementById('build-button');
         this.menu = document.getElementById('build-menu');
         this.hint = document.getElementById('build-placement');
+        this.bridgeSelect=document.getElementById('connection-bridge');
+        this.bridgeSelect.onchange=()=>{this.bridgeDirection=this.bridgeSelect.value;this.refresh();};
         this.status = document.getElementById('placement-status');
         const options = document.getElementById('building-options');
         options.replaceChildren();
@@ -197,6 +199,7 @@ class ConstructionSystem {
         this.menu.close();
         this.restoreHUD();
         this.mode = 'placement';
+        this.bridgeDirection='';
         I18n.setText(document.getElementById('confirm-building'),'confirmBuild');
         this.type = type;
         const scene = this.scene;
@@ -233,6 +236,7 @@ class ConstructionSystem {
         this.refresh();
     }
     refreshDemolition() {
+        document.getElementById('connection-bridge-setting').hidden=true;
         const scene=this.scene,tw=scene.state.tileWidth,th=scene.state.tileHeight;
         const quote=scene.simulation.demolitionQuote(this.demolitionKind,this.column,this.row,scene.equipment.playerPosition());
         this.footprint.clear().fillStyle(0xf07d78,0.25).fillRect(this.column*tw,this.row*th,tw,th).lineStyle(2,0xf07d78,1).strokeRect(this.column*tw,this.row*th,tw,th);
@@ -297,7 +301,11 @@ class ConstructionSystem {
             const other = BUILDING_TYPES[building.type];
             return overlap(building.column, building.row, other.width, other.height);
         })) return I18n.t('occupied');
-        if (definition.connection && scene.state.connections.some(link => link.type === this.type && link.column === this.column && link.row === this.row)) return I18n.t('occupied');
+        if(definition.connection){
+            const cells=this.connectionTiles();
+            if(!cells.length)return I18n.t('occupied');
+            if(cells.some(cell=>[...(scene.state.collection?.nodes??[]),...(scene.state.ice?.nodes??[])].some(n=>depositIsActive(n)&&cell.column>=n.column&&cell.column<n.column+depositSize(n)&&cell.row>=n.row&&cell.row<n.row+depositSize(n))))return I18n.t('depositOccupied');
+        }
         const playerLeft = scene.player.x - PLAYER.bodyWidth / 2;
         const playerTop = scene.player.y - PLAYER.bodyHeight;
         if (!definition.connection && playerLeft < (this.column + definition.width) * scene.state.tileWidth &&
@@ -316,16 +324,37 @@ class ConstructionSystem {
         return '';
     }
 
+    bridgeDirections() {
+        const s=this.scene,b=s.screenBounds(),tw=s.state.tileWidth,th=s.state.tileHeight;
+        return [['left',this.column===Math.ceil(b.left/tw)&&s.zone.x>0],
+            ['right',this.column===Math.floor(b.right/tw)-1&&s.zone.x<2],
+            ['up',this.row===Math.ceil(b.top/th)&&s.zone.y>0],
+            ['down',this.row===Math.floor(b.bottom/th)-1&&s.zone.y<1]].filter(([,ok])=>ok).map(([name])=>name);
+    }
+
     connectionTiles() {
-        const state = this.scene.state, bounds = this.scene.screenBounds();
-        const cells = [{ type: this.type, column: this.column, row: this.row }];
-        // Continue edge ports through camera-cropped strips so adjacent screens can connect.
-        const left = this.scene.zone.x * state.zoneWidth, top = this.scene.zone.y * state.zoneHeight;
-        if (this.column === Math.ceil(bounds.left / state.tileWidth)) for (let x = left; x < this.column; x++) cells.push({ type: this.type, column: x, row: this.row });
-        if (this.column === Math.floor(bounds.right / state.tileWidth) - 1) for (let x = this.column + 1; x < left + state.zoneWidth; x++) cells.push({ type: this.type, column: x, row: this.row });
-        if (this.row === Math.ceil(bounds.top / state.tileHeight)) for (let y = top; y < this.row; y++) cells.push({ type: this.type, column: this.column, row: y });
-        if (this.row === Math.floor(bounds.bottom / state.tileHeight) - 1) for (let y = this.row + 1; y < top + state.zoneHeight; y++) cells.push({ type: this.type, column: this.column, row: y });
-        return cells.filter(cell => !state.connections.some(link => link.type === cell.type && link.column === cell.column && link.row === cell.row));
+        const s=this.scene,state=s.state,cells=[{type:this.type,column:this.column,row:this.row}];
+        if(this.bridgeDirection&&this.bridgeDirections().includes(this.bridgeDirection)){
+            const [dx,dy]=({left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]})[this.bridgeDirection];
+            const next=s.screenBounds({x:s.zone.x+dx,y:s.zone.y+dy});
+            const targetX=dx<0?Math.floor(next.right/state.tileWidth)-1:dx>0?Math.ceil(next.left/state.tileWidth):this.column;
+            const targetY=dy<0?Math.floor(next.bottom/state.tileHeight)-1:dy>0?Math.ceil(next.top/state.tileHeight):this.row;
+            let x=this.column,y=this.row;
+            while(x!==targetX||y!==targetY){x+=dx;y+=dy;cells.push({type:this.type,column:x,row:y});}
+        }
+        return cells.filter(c=>!state.connections.some(l=>l.type===c.type&&l.column===c.column&&l.row===c.row));
+    }
+
+    refreshBridge() {
+        const available=BUILDING_TYPES[this.type].connection?this.bridgeDirections():[];
+        if(!available.includes(this.bridgeDirection))this.bridgeDirection='';
+        document.getElementById('connection-bridge-setting').hidden=!available.length;
+        const select=this.bridgeSelect;select.replaceChildren();
+        for(const direction of ['',...available]){
+            const option=document.createElement('option');option.value=direction;
+            option.textContent=direction?I18n.t('connections.toZone',{direction:I18n.t(`touch.${direction}`)}):I18n.t('connections.single');select.append(option);
+        }
+        select.value=this.bridgeDirection;
     }
 
     placementCost() { return this.scene.simulation.config.costs[this.type].regolith * (BUILDING_TYPES[this.type].connection ? this.connectionTiles().length : 1); }
@@ -338,6 +367,7 @@ class ConstructionSystem {
 
     refresh() {
         if(this.mode==='demolition')return this.refreshDemolition();
+        this.refreshBridge();
         const definition = BUILDING_TYPES[this.type];
         const tileWidth = this.scene.state.tileWidth;
         const tileHeight = this.scene.state.tileHeight;
@@ -357,6 +387,7 @@ class ConstructionSystem {
         for (let row = 1; row < definition.height; row++) {
             this.footprint.lineBetween(x, y + row * tileHeight, x + width, y + row * tileHeight);
         }
+        if(definition.connection&&this.bridgeDirection)for(const c of this.connectionTiles())this.footprint.strokeRect(c.column*tileWidth,c.row*tileHeight,tileWidth,tileHeight);
         this.status.textContent = reason || `${I18n.t('validPlacement', { name: I18n.t(definition.labelKey), width: definition.width, height: definition.height })} · ${this.costText()}${definition.connection ? ' · ' + I18n.t('edgeConnections') : ''}`;
         this.status.dataset.valid = String(!reason);
         document.getElementById('confirm-building').disabled = !!reason;
@@ -606,6 +637,7 @@ class ConstructionSystem {
     }
 
     destroy() {
+        this.bridgeSelect.onchange=null;
         this.cancel();
         window.removeEventListener('languagechange', this.onLanguageChange);
         this.button.disabled = true;

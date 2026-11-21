@@ -52,3 +52,14 @@ test('mid-trip transport reload preserves route, cargo and resource conservation
  const loaded=new Simulation(s.serialize(),world,config);loaded.attachEnvironment({width:20,height:15,nodes:[]});s.advance(100000);loaded.advance(100000);
  assert.deepEqual(loaded.state.entities,s.state.entities);assert.equal(loaded.state.entities.b4.items.waste,10);assert.equal(loaded.fleet.cargo(loaded.state.robots[0]),0);
 });
+test('transport can pick sulfur directly from a drill buffer without duplicating local storage output',()=>{
+ const world=[{id:'b1',type:'volcano',column:9,row:7},{id:'b2',type:'drill',column:9,row:9},{id:'b3',type:'storage',column:11,row:9},{id:'b4',type:'solar',column:8,row:9},{id:'b5',type:'storage',column:2,row:3}];
+ const s=new Simulation(undefined,world,config);s.attachEnvironment({width:25,height:20,nodes:[]});s.state.entities.b1.items.sulfur=10;
+ assert(s.fleet.create('b3',{x:12,y:11}));const r=s.state.robots[0];r.mode='transport';
+ assert(s.industry.programTransport(r.id,{source:'b2',destination:'b5',resource:'sulfur'},{x:12,y:11}));
+ s.advance(10000);assert.equal(s.state.entities.b2.items.sulfur,2);assert.equal(s.state.entities.b3.items.sulfur,undefined);
+ const loaded=new Simulation(s.serialize(),world,config);loaded.attachEnvironment({width:25,height:20,nodes:[]});loaded.advance(150000);
+ assert((loaded.state.entities.b5.items.sulfur??0)>0);assert.equal(loaded.state.entities.b3.items.sulfur,undefined);
+ const total=Object.values(loaded.state.entities).reduce((n,e)=>n+(e.items.sulfur??0),0)+(loaded.state.robots[0].cargo.sulfur??0);
+ assert(total<=10+5*Math.floor(160/30));assert(loaded.state.entities.b2.items.sulfur<=20);
+});

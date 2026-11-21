@@ -10,8 +10,10 @@
 
     <style>html,body{background:#000}#studio-splash{position:fixed;inset:0;z-index:20000;background:#000;display:grid;place-items:center}#studio-logo{width:min(420px,70vw,65dvh);height:auto;opacity:0;image-rendering:pixelated}#studio-splash[hidden]{display:none}</style>
     <script src="https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.js" defer></script>
+    <script src="src/platform.js" defer></script>
     <script src="src/i18n.js" defer></script>
     <script src="src/resource-ui.js" defer></script>
+    <script src="src/resource-help.js" defer></script>
     <script src="src/networks.js" defer></script>
     <script src="src/excavators.js" defer></script>
     <script src="src/hazards.js" defer></script>
@@ -38,11 +40,16 @@
     <script src="src/dev-tools.js" defer></script>
     <script src="src/dev-mode.js" defer></script>
     <script src="src/touch-controls.js" defer></script>
+    <script src="src/minimap.js" defer></script>
     <script src="src/game.js" defer></script>
 
     <link rel="stylesheet" href="styles/game.css">
 </head>
 <body>
+    <section id="platform-loading" role="status">
+        <p id="platform-message" data-i18n="platform.loading">Loading progress…</p>
+        <button id="platform-retry" type="button" data-i18n="platform.retry" hidden></button>
+    </section>
     <section id="studio-splash" data-i18n-aria="studioIntro"><img id="studio-logo" src="assets/ui/hysterix-games.png" alt="Hysterix Games" fetchpriority="high"><button id="studio-skip" type="button" data-i18n="studioSkip"></button></section>
     <main id="title-screen" aria-labelledby="title-heading" hidden>
         <div class="title-content">
@@ -70,6 +77,7 @@
         <p class="mission-label" data-i18n="gameTitle"></p>
         <h1 id="tutorial-welcome-title" class="menu-title" data-i18n="tutorialWelcomeTitle"></h1>
         <p data-i18n="tutorialWelcomeBody"></p>
+        <p class="controls-help" data-i18n="tutorialGlossaryIntro"></p>
         <p class="controls-help" data-i18n="tutorialWelcomeSafety"></p>
         <div class="menu-actions">
             <button id="tutorial-start" type="button" data-i18n="tutorialStart"></button>
@@ -77,12 +85,18 @@
         </div>
     </dialog>
     <section id="tutorial-card" class="game-menu" aria-labelledby="tutorial-title" hidden>
-        <p id="tutorial-progress"></p>
+        <div class="tutorial-card-header">
+            <p id="tutorial-progress"></p>
+            <button id="tutorial-toggle" type="button" aria-expanded="true" aria-controls="tutorial-body" data-i18n="tutorialCollapse"></button>
+        </div>
+        <progress id="tutorial-meter" max="8" value="0" data-i18n-aria="tutorialProgressLabel"></progress>
         <h2 id="tutorial-title"></h2>
         <p id="tutorial-objective" aria-live="polite"></p>
-        <ul id="tutorial-checklist"></ul>
-        <details id="tutorial-details"><summary data-i18n="tutorialHelpLabel"></summary><p id="tutorial-help"></p></details>
         <p id="tutorial-clock"></p>
+        <div id="tutorial-body">
+            <ul id="tutorial-checklist"></ul>
+            <details id="tutorial-details"><summary data-i18n="tutorialHelpLabel"></summary><p id="tutorial-help"></p></details>
+        </div>
         <div class="menu-actions">
             <button id="tutorial-next" type="button" data-i18n="tutorialContinue" hidden></button>
             <button id="tutorial-skip" type="button" data-i18n="tutorialSkip"></button>
@@ -160,6 +174,7 @@
     </dialog>
     <section id="build-placement" data-i18n-aria="placement" aria-label="Placement du bâtiment" hidden>
         <p id="placement-status" role="status"></p>
+        <label id="connection-bridge-setting" hidden><span data-i18n="connections.label"></span><select id="connection-bridge"></select></label>
         <p data-i18n="moveGhost">Arrows / WASD · Move preview</p>
         <div class="menu-actions">
             <button id="confirm-building" type="button" data-i18n="confirmBuild">Placer · Entrée</button>

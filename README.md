@@ -78,3 +78,10 @@ See [developer tools](docs/dev-tools.md) for scope and validation.
 Touch devices automatically receive directional and action buttons. Pause includes
 a persistent manual toggle. Compact interfaces support portrait and landscape;
 standard desktop layouts are retained. See [touch controls](docs/touch-controls.md).
+
+## Distribution builds
+
+Run `python3 tools/build.py` to generate separate standalone and CrazyGames ZIPs
+under `dist/`. Standalone keeps the Phaser CDN; CrazyGames bundles Phaser locally. See
+[platform integration and submission](docs/crazygames.md). CrazyGames Progress Save
+must be configured to use SDK Data in the Developer Portal.

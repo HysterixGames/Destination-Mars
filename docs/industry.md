@@ -67,3 +67,12 @@ Covers explicit oxygen cleaning, sulfur-dependent crops, waste, worn-crop comple
 exclusive greenhouse wear, pause/save/restore, real drilling stocks/power, transport
 conservation, irreversible contamination and eruption damage/repair. Existing
 simulation, save, hazard, tutorial and translation checks remain applicable.
+
+## Direct drill pickup
+
+A drill now has its own 20-material buffer. Choose it as the source of a sulfur
+Transport route. While such a route is assigned, new sulfur stays in this buffer
+for pickup; otherwise the existing nearby-storage output continues. Extraction
+still requires power and nearby connected healthy storage. Only actual extracted
+sulfur is debited from the volcano; transport loading debits the buffer, preserving
+quantities across pause and reload. Existing storage-based transport routes work.

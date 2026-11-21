@@ -1,4 +1,9 @@
 const SAVE_KEY = 'mars-outpost.save.v1';
+function progressStorage(){
+    if(typeof Platform==='undefined')return localStorage;
+    if(!Platform.storage)throw new Error('Progress storage not initialized');
+    return Platform.storage;
+}
 
 function validateGame(state) {
     const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -90,7 +95,7 @@ function validateGame(state) {
 function loadGame() {
     let raw;
     try {
-        raw = localStorage.getItem(SAVE_KEY);
+        raw = progressStorage().getItem(SAVE_KEY);
     } catch {
         return { status: 'unavailable' };
     }
@@ -99,9 +104,9 @@ function loadGame() {
         const original = JSON.parse(raw);
         const state = validateGame(original);
         try {
-            if (original.version === 2 && materialCount(original.simulation?.items ?? {}) > LOGISTICS.player.materials) localStorage.setItem(`${SAVE_KEY}.backup-backpack-capacity`, raw);
-            if (original.version === 1) localStorage.setItem(`${SAVE_KEY}.backup-v1`, raw);
-            if (state.capacityMigration === 1 && original.capacityMigration !== 1) localStorage.setItem(`${SAVE_KEY}.backup-storage-capacity`, raw);
+            if (original.version === 2 && materialCount(original.simulation?.items ?? {}) > LOGISTICS.player.materials) progressStorage().setItem(`${SAVE_KEY}.backup-backpack-capacity`, raw);
+            if (original.version === 1) progressStorage().setItem(`${SAVE_KEY}.backup-v1`, raw);
+            if (state.capacityMigration === 1 && original.capacityMigration !== 1) progressStorage().setItem(`${SAVE_KEY}.backup-storage-capacity`, raw);
         } catch {
             // Valid data remains playable, but never overwrite the unbacked-up original.
             return { status: 'loaded', state, writeBlocked: true };
@@ -115,7 +120,7 @@ function loadGame() {
 function saveGame(state) {
     try {
         const validated = validateGame(state);
-        localStorage.setItem(SAVE_KEY, JSON.stringify(validated));
+        progressStorage().setItem(SAVE_KEY, JSON.stringify(validated));
         return true;
     } catch {
         return false;
@@ -124,7 +129,7 @@ function saveGame(state) {
 
 function clearGame() {
     try {
-        localStorage.removeItem(SAVE_KEY);
+        progressStorage().removeItem(SAVE_KEY);
         return true;
     } catch {
         return false;

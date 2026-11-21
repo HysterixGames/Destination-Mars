@@ -38,6 +38,7 @@ class TitleScene extends Phaser.Scene {
     constructor() { super('TitleScene'); }
     init(data) { this.launchNew = data.launchNew === true; }
     create() {
+        Platform.loadingDone();
         this.title = document.getElementById('title-screen');
         this.intro = document.getElementById('intro-screen');
         this.language = document.getElementById('title-language-select');
@@ -50,11 +51,11 @@ class TitleScene extends Phaser.Scene {
         continueButton.hidden = saved.status !== 'loaded';
         const warning = document.getElementById('title-save-warning');
         warning.hidden = !saved.writeBlocked&&!['invalid', 'unavailable'].includes(saved.status);
-        if (!warning.hidden) I18n.setText(warning, saved.writeBlocked?'backupUnavailable':saved.status === 'invalid' ? 'titleInvalidSave' : 'titleStorageUnavailable');
+        if (!warning.hidden) I18n.setText(warning, saved.writeBlocked?(Platform.active?'platform.backupFailed':'backupUnavailable'):saved.status === 'invalid' ? 'titleInvalidSave' : Platform.active?'platform.failed':'titleStorageUnavailable');
         this.onNew = () => {
             if (this.phase !== 'title') return;
             if (['loaded', 'invalid'].includes(saved.status) && !window.confirm(I18n.t('replaceConfirm'))) return;
-            clearGame(); this.playIntro();
+            if(!clearGame()){I18n.setText(warning,'platform.saveFailed');warning.hidden=false;return;} this.playIntro();
         };
         this.onContinue = () => { if (this.phase === 'title') { this.phase = 'starting'; this.scene.start('MarsScene', { fresh: false }); } };
         this.onLanguage = () => { this.language.value = I18n.language; };
@@ -72,7 +73,7 @@ class TitleScene extends Phaser.Scene {
             window.removeEventListener('languagechange', this.onLanguage);
         });
         this.onLanguage();
-        if (this.launchNew) { clearGame(); this.playIntro(); }
+        if (this.launchNew) { if(!clearGame()){I18n.setText(warning,'platform.saveFailed');warning.hidden=false;return;} this.playIntro(); }
         else (saved.status === 'loaded' ? continueButton : document.getElementById('title-new-game')).focus({ preventScroll: true });
     }
     playIntro() {

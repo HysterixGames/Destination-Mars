@@ -618,3 +618,69 @@ body.mobile-ui { --touch-clearance:110px; }
 .transport-route legend { color:#edac73; font-size:12px; }
 .transport-route p { color:#edac73; }
 .industry-controls { margin:10px 0; }
+#platform-loading { position:fixed; inset:0; z-index:21000; background:#101622; color:#ffe5bc; display:grid; place-content:center; gap:16px; padding:24px; text-align:center; }
+#platform-loading p { max-width:440px; line-height:1.5; }
+#platform-retry { min-height:44px; padding:10px; border:2px solid #edac73; background:#844530; color:#fff0d4; font:inherit; }
+#connection-bridge-setting { display:grid; gap:6px; margin:8px 0; font-size:12px; }
+#connection-bridge { min-height:44px; max-width:100%; padding:6px; font:inherit; background:#211e26; color:#ffe5bc; border:2px solid #edac73; }
+#resource-hud [data-resource] { pointer-events:auto; }
+[data-resource]:focus-visible { outline:2px solid #edac73; outline-offset:3px; }
+#resource-help { box-sizing:border-box; position:fixed; z-index:22000; width:min(340px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto; padding:12px; color:#ffe5bc; background:#211e26; border:2px solid #edac73; box-shadow:3px 3px #101622; font:12px/1.5 'Courier New',monospace; pointer-events:auto; }
+#resource-help strong { font-size:14px; color:#edac73; }
+#resource-help p { margin:8px 0; }
+#resource-help a { color:#96ceec; }
+
+/* One glossary entry point is shared by desktop and touch layouts. */
+.resource-help-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; min-width:0; }
+.resource-help-bar #mission-clock { flex:1; min-width:0; }
+#resource-info-button { display:inline-flex; align-items:center; justify-content:center; gap:5px; flex-shrink:0; min-height:44px; padding:6px 9px; border:2px solid #354d5d; background:#a6b6bf; color:#172635; font:bold 11px monospace; pointer-events:auto; touch-action:manipulation; cursor:pointer; }
+#resource-info-button > span:first-child { font-size:23px; }
+#resource-info-button:focus-visible { outline:3px solid #172635; outline-offset:3px; }
+#resource-info-button.tutorial-target { background:#d9efb0; color:#172635; box-shadow:0 0 0 6px #98deb644; }
+.resource-help-controls { display:flex; gap:8px; margin-bottom:8px; }
+.resource-help-controls[hidden] { display:none; }
+#resource-help select { min-width:0; flex:1; min-height:44px; color:#ffe5bc; background:#302832; border:1px solid #edac73; font:inherit; }
+#resource-help button { flex:0 0 44px; width:44px; min-height:44px; margin:0; padding:0; color:#ffe5bc; background:#302832; border:1px solid #edac73; font:24px monospace; }
+.tutorial-card-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#tutorial-toggle { padding:5px 8px; margin:0; min-height:36px; border:2px solid #edac73; background:#3b3033; color:#ffe5bc; font:11px monospace; cursor:pointer; }
+#tutorial-meter { display:block; width:100%; height:8px; margin:8px 0 12px; accent-color:#98deb6; border:0; background:#161b25; }
+#tutorial-meter::-webkit-progress-bar { background:#161b25; }
+#tutorial-meter::-webkit-progress-value { background:#98deb6; }
+#tutorial-meter::-moz-progress-bar { background:#98deb6; }
+#tutorial-card #tutorial-clock { padding:6px 8px; border-left:3px solid #98deb6; background:#161b25; }
+#tutorial-card #tutorial-clock[data-running="true"] { color:#ffce83; border-color:#ffce83; }
+#tutorial-body[hidden] { display:none; }
+.mobile-ui #tutorial-toggle { min-height:44px; }
+.mobile-ui #resource-info-button { font-size:10px; padding:4px 7px; }
+
+.mobile-ui #tutorial-card { max-height:min(240px,calc(100dvh - var(--hud-height,0px) - var(--touch-clearance) - 16px)); }
+
+/* Cartography stays separate from controls and from the construction preview. */
+#minimap-panel { position:fixed; z-index:6; left:16px; bottom:30px; width:224px; padding:5px; border:2px solid #b77e57; background:#211e26ed; color:#ffe5bc; box-shadow:3px 3px #101622; font:11px monospace; }
+#minimap-panel[hidden], #minimap-panel canvas[hidden] { display:none; }
+.minimap-header, .map-heading { display:flex; align-items:center; gap:4px; }
+.minimap-header strong { flex:1; }
+#minimap-panel button { min-width:44px; min-height:36px; padding:2px 6px; border:1px solid #b77e57; background:#3b3033; color:#ffe5bc; font:14px monospace; cursor:pointer; }
+#minimap-panel canvas { display:block; width:100%; height:auto; image-rendering:pixelated; cursor:pointer; }
+#minimap-panel.minimap-collapsed { width:190px; }
+#world-map { width:min(880px,calc(100vw - 16px)); padding:16px; max-height:calc(100dvh - 16px); overflow:auto; }
+.map-heading { justify-content:space-between; }
+.map-heading h2 { margin:0; font-size:22px; }
+#world-map button, #world-map select { min-height:44px; padding:6px 10px; border:2px solid #b77e57; background:#3b3033; color:#ffe5bc; font:12px monospace; }
+#world-map canvas { display:block; width:100%; height:auto; border:1px solid #b77e57; box-sizing:border-box; image-rendering:pixelated; cursor:crosshair; }
+#world-map .map-hint, .map-detail { font:12px/1.5 monospace; }
+.map-layers { display:flex; flex-wrap:wrap; gap:4px 14px; margin:12px 0; padding:6px; border:1px solid #70504a; }
+.map-layers label { display:flex; align-items:center; gap:5px; min-height:36px; font-size:12px; cursor:pointer; }
+.map-key { width:9px; height:9px; display:inline-block; }
+.map-location-picker { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; }
+.map-location-picker select { flex:1; min-width:130px; max-width:100%; }
+.map-actions { text-align:right; }
+body:has(dialog[open]) #minimap-panel { visibility:hidden; }
+body:has(#tutorial-card:not([hidden])) #minimap-panel { top:calc(var(--hud-height,0px) + 8px); bottom:auto; }
+body:has(#tutorial-card:not([hidden])) #minimap-panel .minimap-preview { display:none; }
+body:has(#build-placement:not([hidden])) #minimap-panel { visibility:hidden; }
+.touch-enabled #minimap-panel { bottom:calc(var(--touch-clearance,170px) + env(safe-area-inset-bottom,0px) + 8px); }
+.mobile-ui #minimap-panel { left:8px; width:168px; padding:3px; }
+.mobile-ui #minimap-panel button { min-height:44px; }
+.mobile-ui #world-map { padding:10px; }
+@media (max-height:500px) { .mobile-ui #minimap-panel { width:144px; } }

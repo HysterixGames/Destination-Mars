@@ -176,6 +176,7 @@ class MarsScene extends Phaser.Scene {
         });
         updateIndustryWorld(this);
         this.touchControls = new TouchControls(this);
+        this.minimap = new WorldMinimap(this);
         this.persist();
         if (this.simulation.isDead()) this.endMission();
     }
@@ -276,7 +277,7 @@ class MarsScene extends Phaser.Scene {
 
     persist() {
         if (!this.player || this.persistenceBlocked) return false;
-        if(this.saveWriteBlocked){I18n.setText(this.saveStatus,'backupUnavailable');return false;}
+        if(this.saveWriteBlocked){I18n.setText(this.saveStatus,Platform.active?'platform.backupFailed':'backupUnavailable');return false;}
         this.state.simulation = this.simulation.serialize();
         // The state remains the last stable position throughout a transition.
         if (!this.transitioning) {
@@ -538,4 +539,15 @@ const config = {
     scene: [StudioScene, TitleScene, MarsScene]
 };
 
-const game = new Phaser.Game(config);
+let game;
+(async()=>{
+    try{
+        await Platform.init();
+        game=new Phaser.Game(config);Platform.bindGame(game);
+        document.getElementById('platform-loading').hidden=true;
+    }catch(error){
+        console.error('Progress initialization failed',error);
+        I18n.setText(document.getElementById('platform-message'),'platform.failed');
+        const retry=document.getElementById('platform-retry');retry.hidden=false;retry.onclick=()=>location.reload();
+    }
+})();

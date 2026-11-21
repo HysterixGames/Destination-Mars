@@ -1,6 +1,6 @@
 // Pure grid topology. Resources remain in their individual containers.
 const LOGISTICS = {
-    drill: {energyMilli:0,oxygenMilli:0,materials:0,food:0,width:2,height:2},
+    drill: {energyMilli:0,oxygenMilli:0,materials:20,food:0,width:2,height:2},
     wasteSite: {energyMilli:0,oxygenMilli:0,materials:1000,food:0,width:1,height:1},
     waterPump: { energyMilli: 0, oxygenMilli: 0, materials: 0, food: 0, width: 1, height: 1 },
     waterTank: { energyMilli: 0, oxygenMilli: 0, materials: 0, food: 0, width: 1, height: 1 },

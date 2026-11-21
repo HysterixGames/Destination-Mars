@@ -213,3 +213,13 @@ See [industry](industry.md) for the current sulfur-per-crop requirement, greenho
 material/waste buffer (40 items), structural wear, panel dust and manual oxygen
 cleaning, local volcanic drilling, Transport rover routes and contamination.
 These supersede the earlier greenhouse and excavator balance descriptions above.
+
+## Explicit inter-screen connections
+
+A normal cable/pipe placement now adds exactly one tile. At the visible edge,
+choose the neighbouring-screen link in the placement controls to build a continuous
+physical run to the first fully visible tile of the adjacent screen. This includes
+both camera-cropped margins, charges all new segments, avoids active deposits and
+rebuilds actual topology. Preview outlines indicate the path. No link is inferred
+merely from proximity to a screen edge. Previously saved segments are retained;
+existing paid construction is not silently removed.

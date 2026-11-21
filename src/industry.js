@@ -20,13 +20,18 @@ class Industry {
                 const volcano=this.volcanoFor(b),stores=sim.group(b.id,'cable').filter(id=>sim.byId.get(id).type==='storage'&&Math.hypot(sim.byId.get(id).column-b.column,sim.byId.get(id).row-b.row)<=c.drillRange&&(sim.state.entities[id].health??100)>0);
                 if(!volcano||!stores.length)continue;
                 const source=sim.state.entities[volcano.id].items;
-                const room=stores.reduce((n,id)=>n+sim.capacity(sim.byId.get(id)).materials-sim.materialCount(sim.state.entities[id].items),0);
+                // Assigned transport routes reserve production in the drill's own buffer.
+                const direct=sim.state.robots.some(r=>r.mode==='transport'&&r.route?.source===b.id);
+                const storageRoom=stores.reduce((n,id)=>n+sim.capacity(sim.byId.get(id)).materials-sim.materialCount(sim.state.entities[id].items),0);
+                const room=Math.min(sim.capacity(b).materials-sim.materialCount(stock.items),direct?Infinity:storageRoom);
                 if(!(source.sulfur>0)||room<=0)continue;
                 const power=spend(b.id,c.drillPower,false);if(power<c.drillPower)continue;
                 stock.drillProgress=(stock.drillProgress??0)+1;
                 if(stock.drillProgress<c.drillInterval)continue;
                 let quantity=Math.min(c.drillYield,source.sulfur,room);source.sulfur-=quantity;stock.drillProgress=0;
-                for(const id of stores){const items=sim.state.entities[id].items,amount=Math.min(quantity,sim.capacity(sim.byId.get(id)).materials-sim.materialCount(items));items.sulfur=(items.sulfur??0)+amount;quantity-=amount;}
+                stock.items.sulfur=(stock.items.sulfur??0)+quantity;
+                if(!direct)for(const id of stores){const items=sim.state.entities[id].items,amount=Math.min(quantity,sim.capacity(sim.byId.get(id)).materials-sim.materialCount(items));if(amount){items.sulfur=(items.sulfur??0)+amount;stock.items.sulfur-=amount;}quantity-=amount;}
+
             }
         }
         if(t%c.contaminationInterval===0)for(const n of [...(sim.fleet?.env.nodes??[]),...(sim.fleet?.env.iceNodes??[])]){

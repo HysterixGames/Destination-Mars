@@ -20,7 +20,7 @@ const ResourceUI = {
         return node;
     },
     label(resource, text = this.name(resource)) {
-        const node = document.createElement('span'); node.className = 'resource-label';
+        const node = document.createElement('span'); node.className = 'resource-label';node.dataset.resource=resource;node.tabIndex=0;
         const label = document.createElement('span'); label.textContent = text;
         node.append(this.icon(resource), label); return node;
     },
@@ -51,6 +51,7 @@ const ResourceUI = {
         entries.forEach((entry,index)=>{
             const card=node.children[index],meter=card.children[0],label=card.children[1],value=card.children[2],detail=card.children[3];
             label.lastElementChild.textContent=entry.label ?? this.name(entry.resource);
+            if(entry.label){delete label.dataset.resource;label.removeAttribute('tabindex');}else{label.dataset.resource=entry.resource;label.tabIndex=0;}
             value.textContent=entry.cap === undefined ? entry.value : `${I18n.number(entry.value)} / ${I18n.number(entry.cap)}`;
             meter.hidden=entry.cap === undefined;
             if (!meter.hidden) {meter.max=entry.cap || 1;meter.value=entry.value;meter.setAttribute('aria-label',label.textContent);}

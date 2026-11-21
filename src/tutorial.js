@@ -61,6 +61,13 @@ class Tutorial {
         };
         this.onCancel = event => event.preventDefault();
         this.onLanguage = () => this.render();
+        this.onGlossary = () => {
+            if (!this.active) return;
+            this.record('glossaryOpened'); this.render();
+        };
+        this.onToggle = () => { this.compactGuide = !this.compactGuide; this.render(); };
+        document.getElementById('tutorial-toggle').addEventListener('click', this.onToggle);
+        window.addEventListener('resourceglossaryopen', this.onGlossary);
         document.getElementById('tutorial-start').addEventListener('click', this.onStart);
         for (const id of ['tutorial-skip-welcome', 'tutorial-skip', 'tutorial-skip-pause']) document.getElementById(id).addEventListener('click', this.onSkip);
         document.getElementById('tutorial-next').addEventListener('click', this.onNext);
@@ -187,6 +194,7 @@ class Tutorial {
         this.state.stepTick = this.scene.simulation.state.ticks;
         document.getElementById('tutorial-details').open = false;
         this.exerciseRunning = false;
+        this.compactGuide = false;
         this.scene.simulationLastTime = performance.now();
         this.render(); this.scene.updateSimulationHUD(); this.scene.persist();
     }
@@ -202,16 +210,25 @@ class Tutorial {
         document.querySelectorAll('.tutorial-target').forEach(node => node.classList.remove('tutorial-target'));
         this.marker.clear(); this.markerKey = null;
         if (!this.active) return;
+        document.getElementById('tutorial-meter').max = TUTORIAL_STEPS.length;
+        document.getElementById('tutorial-meter').value = this.state.step;
+        document.getElementById('tutorial-body').hidden = !!this.compactGuide;
+        const toggle = document.getElementById('tutorial-toggle');
+        toggle.setAttribute('aria-expanded', String(!this.compactGuide));
+        I18n.setText(toggle, this.compactGuide ? 'tutorialExpand' : 'tutorialCollapse');
         I18n.setText(document.getElementById('tutorial-progress'), 'tutorialProgress', { current: this.state.step + 1, total: TUTORIAL_STEPS.length });
         const params = this.parameters();
         I18n.setText(document.getElementById('tutorial-title'), `tutorial.${this.step.id}.title`, params);
         I18n.setText(document.getElementById('tutorial-objective'), `tutorial.${this.step.id}.goal`, params);
         I18n.setText(document.getElementById('tutorial-help'), `tutorial.${this.step.id}.help`, params);
         I18n.setText(document.getElementById('tutorial-clock'), this.freezeTime ? 'tutorialClockStopped' : 'tutorialClockRunning');
+        document.getElementById('tutorial-clock').dataset.running = String(!this.freezeTime);
         document.getElementById('tutorial-next').hidden = !this.step.manual && !this.step.running;
         I18n.setText(document.getElementById('tutorial-next'), this.step.running ? this.exerciseRunning ? 'tutorialPauseExercise' : 'tutorialRun' : 'tutorialFinish');
         this.renderChecklist();
         if (this.step.selector) document.querySelector(this.step.selector)?.classList.add('tutorial-target');
+        if (this.step.id === 'supplies' && !this.state.events.glossaryOpened)
+            document.getElementById('resource-info-button')?.classList.add('tutorial-target');
     }
     drawTargets() {
         const scene = this.scene;
@@ -240,6 +257,8 @@ class Tutorial {
         document.getElementById('tutorial-next').removeEventListener('click', this.onNext);
         this.dialog.removeEventListener('cancel', this.onCancel);
         window.removeEventListener('languagechange', this.onLanguage);
+        window.removeEventListener('resourceglossaryopen', this.onGlossary);
+        document.getElementById('tutorial-toggle').removeEventListener('click', this.onToggle);
     }
 }
 
